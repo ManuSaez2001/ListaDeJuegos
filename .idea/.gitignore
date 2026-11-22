@@ -1,0 +1,74 @@
+# ---------- Images (game covers) ----------
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.webp
+*.bmp
+# If you have app icons or assets you DO want in Git, un-ignore them:
+# !src/main/resources/**
+# !icons/**
+
+# ---------- Compiled output ----------
+*.class
+/out/
+/build/
+/dist/
+/target/
+/bin/
+
+# ---------- Packaged artifacts ----------
+*.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+# Keep the Gradle/Maven wrappers if you use them
+!gradle/wrapper/gradle-wrapper.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# ---------- Gradle / Maven ----------
+.gradle/
+!gradle-wrapper.properties
+.mvn/timing.properties
+
+# ---------- IntelliJ IDEA ----------
+.idea/
+*.iml
+*.ipr
+*.iws
+.idea_modules/
+
+# ---------- NetBeans ----------
+nbproject/private/
+nbproject/*.properties.local
+/nbbuild/
+/nbdist/
+/nbactions.xml
+/nb-configuration.xml
+.nb-gradle/
+
+# ---------- Eclipse / VS Code (in case) ----------
+.classpath
+.project
+.settings/
+.vscode/
+
+# ---------- Logs and temp ----------
+*.log
+hs_err_pid*
+*.tmp
+*.bak
+*.swp
+*~
+
+# ---------- OS files ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- App data (uncomment if your saved list/tier data should not be committed) ----------
+.dat
+.json
+data/
+imagenes/
