@@ -49,13 +49,9 @@ public class ListaController implements Observador{
         return formatter.parse(date);
     }
 
-    public boolean registrarJuego(String name, Object tier, String rank,String imageRoute, String date) {
+    public boolean registrarJuego(String name, Object tier,String imageRoute, String date) {
         try{
             Tier tierReal = Tier.fromNombre((String)tier);
-            int rango = Integer.parseInt(rank);
-            if(rango < 0){
-                throw new NumberFormatException();
-            }
             Date fechaFin = dateParser(date);
             File archivo = new File(imageRoute);
             if(!archivo.exists() || !archivo.isFile()){
@@ -67,7 +63,7 @@ public class ListaController implements Observador{
                 vistaRegJuego.mostrarError("Tipo de archivo incorrecto");
                 return false;
             }
-            sistema.registrarJuego(name, tierReal, rango, imageRoute, fechaFin);
+            sistema.registrarJuego(name, tierReal, imageRoute, fechaFin);
             return true;
         }catch(NumberFormatException e){
             vistaRegJuego.mostrarError("Por favor ingrese un numero mayor a cero");
@@ -132,6 +128,9 @@ public class ListaController implements Observador{
         }
         return false;
     }
+    public int getGameRank(Juego juego){
+        return sistema.obtenerRangoDeJuego(juego);
+    }
 
     public void prepararCerrar() {
         try {
@@ -139,6 +138,9 @@ public class ListaController implements Observador{
         } catch (IOException ex) {
             Logger.getLogger(ListaController.class.getName()).log(Level.SEVERE, null, ex);
         }
+    }
+    public String importarLista(File file) throws IOException {
+        return sistema.importarLista(file);
     }
     
     

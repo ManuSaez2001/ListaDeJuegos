@@ -11,8 +11,10 @@ import Json.Generador;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.Objects;
 
 /**
  *
@@ -36,12 +38,12 @@ public class Sistema {
         return instancia;
     }
     
-    public void registrarJuego(String name, Tier tier, int rank, String imageRoute, Date endDate) throws FormatException{
+    public void registrarJuego(String name, Tier tier, String imageRoute, Date endDate) throws FormatException{
         if(name == null || name.isBlank()){
             throw new FormatException("El nombre del juego no puede estar vacio");
         }
         String rutaNueva = copiarImagenADirectorio(imageRoute, name,"/imgs");
-        Juego nuevoJuego = new Juego(name,tier,rank,rutaNueva,endDate);
+        Juego nuevoJuego = new Juego(name,tier,rutaNueva,endDate);
         lista.registrarJuego(nuevoJuego);
         
     }
@@ -81,17 +83,30 @@ public class Sistema {
         Generador.actualizarListaEnJson(ListaManager.fromListaToDTO(lista), rutaBase);
     }
 
-    public void editarJuego(String name, Tier tierReal, int rango, String imageRoute, Date fechaFin, Juego juegoOg) throws FormatException {
-        if(name == null || name.isBlank()){
+    public void editarJuego(String name, Tier tierReal, int rango, String imageRoute,
+                            Date fechaFin, Juego juegoOg) throws FormatException {
+        if (name == null || name.isBlank()) {
             throw new FormatException("El nombre del juego no puede estar vacio");
         }
-        String copiaPorAhora = copiarImagenADirectorio(imageRoute, name,"");
-        lista.eliminarJuego(juegoOg);
-        String rutaNueva = copiarImagenADirectorio(copiaPorAhora, name,"/imgs");
-        File imagenPorAhora = new File(copiaPorAhora);
-        imagenPorAhora.delete();
-        Juego nuevoJuego = new Juego(name,tierReal,rango,rutaNueva,fechaFin);
-        lista.registrarJuego(nuevoJuego);
+
+        String rutaVieja = juegoOg.getImage();
+        String rutaNueva = rutaVieja;
+
+        boolean cambioImagen = !Objects.equals(imageRoute, rutaVieja);
+        boolean cambioNombre = !name.equals(juegoOg.getName());
+
+        if (cambioImagen || cambioNombre) {
+            rutaNueva = copiarImagenADirectorio(imageRoute, name, "/imgs");
+            // Se borra la vieja solo despues de copiar bien, y solo si es otro archivo
+            if (rutaVieja != null && !rutaVieja.equals(rutaNueva)) {
+                new File(rutaVieja).delete();
+            }
+        }
+
+        lista.editarJuego(juegoOg, name, tierReal, rango - 1, rutaNueva, fechaFin);
+    }
+    public int obtenerRangoDeJuego(Juego juego){
+        return lista.getRank(juego);
     }
 
     private String copiarImagenADirectorio(String imageRoute,String nombreJuego,String carpeta) {
@@ -125,5 +140,8 @@ public class Sistema {
         } else {
             System.out.println("Folder already exists: " + newFolder.getAbsolutePath());
         }
+    }
+    public String importarLista(File file) throws IOException {
+        return ImportadorListas.importar(file,lista, Paths.get(System.getProperty("user.dir"), "imgs")).toString();
     }
 }

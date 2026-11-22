@@ -1,18 +1,12 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package Modelo;
 
+// Manten aqui tu import de Observable si no esta en el paquete Modelo.
 import Observador.Observable;
+
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Date;
 
-/**
- *
- * @author Nico
- */
 public class Lista extends Observable {
     private ArrayList<Juego> juegos = new ArrayList<>();
     private ArrayList<Juego> rankLifeChanger = new ArrayList<>();
@@ -21,13 +15,13 @@ public class Lista extends Observable {
     private ArrayList<Juego> rankB = new ArrayList<>();
     private ArrayList<Juego> rankC = new ArrayList<>();
 
-    
-
+    // Se usa como "la lista cambio, refresca la vista" (altas, bajas, ediciones y movimientos).
     public enum Eventos{nuevoJuego};
-    
+
     public Lista(){
-        
+
     }
+
     public void setJuegos(ArrayList<Juego> juegos) {
         this.juegos = juegos;
     }
@@ -51,58 +45,94 @@ public class Lista extends Observable {
     public void setC(ArrayList<Juego> rankC) {
         this.rankC = rankC;
     }
+
     public ArrayList<Juego> getJuegos(){
         return juegos;
     }
+
     public ArrayList<Juego> getLifeChanger(){
         return rankLifeChanger;
     }
+
     public ArrayList<Juego> getS(){
         return rankS;
     }
+
     public ArrayList<Juego> getA(){
         return rankA;
     }
+
     public ArrayList<Juego> getB(){
         return rankB;
     }
+
     public ArrayList<Juego> getC(){
         return rankC;
     }
-    public void registrarJuego(Juego juegoNuevo){
-        switch(juegoNuevo.getTier()){
-            case Tier.LIFECHANGER :
-                addInTier(rankLifeChanger, juegoNuevo);
-                break;
-            case Tier.S :
-                addInTier(rankS, juegoNuevo);
-                break;
-            case Tier.A :
-                addInTier(rankA, juegoNuevo);
-                break;
-            case Tier.B :
-                addInTier(rankB, juegoNuevo);
-                break;
-            case Tier.C :
-                addInTier(rankC, juegoNuevo);
-                break;
-            default : 
-                break;
+
+    /** Devuelve la lista (ordenada) de un tier. */
+    public ArrayList<Juego> getLista(Tier tier) {
+        switch (tier) {
+            case LIFECHANGER:
+                return rankLifeChanger;
+            case S:
+                return rankS;
+            case A:
+                return rankA;
+            case B:
+                return rankB;
+            case C:
+                return rankC;
+            default:
+                throw new IllegalArgumentException("Tier no soportado: " + tier);
         }
+    }
+
+    /** Ranking dentro de su tier (1 = el mejor). Devuelve 0 si el juego no esta en la lista. */
+    public int getRank(Juego juego) {
+        return getLista(juego.getTier()).indexOf(juego) + 1;
+    }
+
+    /** Alta: el juego se agrega al final de su tier. */
+    public void registrarJuego(Juego juegoNuevo){
+        juegos.add(juegoNuevo);
+        getLista(juegoNuevo.getTier()).add(juegoNuevo);
         avisar(Eventos.nuevoJuego);
     }
-    
-    public void addInTier(ArrayList<Juego> listaTier,Juego juegoNuevo){
-        for(Juego j:listaTier){
-            if(j.getRank() == juegoNuevo.getRank()){
-                return;
-            }
-        }
-        juegos.add(juegoNuevo);
-        listaTier.add(juegoNuevo);
-        listaTier.sort((j1, j2) -> Integer.compare(j1.getRank(), j2.getRank()));
+
+    /**
+     * Mueve un juego a un tier y a una posicion concreta (indice 0 = primero).
+     * Los demas se corren una posicion. Si el indice es mayor que el tamano, queda al final.
+     * Sirve tanto para cambiar de tier como para reordenar dentro del mismo
+     * (el drag and drop del tier list usara este metodo).
+     */
+    public void moverJuego(Juego juego, Tier nuevoTier, int indice) {
+        getLista(juego.getTier()).remove(juego);
+        juego.setTier(nuevoTier);
+        insertar(juego, indice);
+        avisar(Eventos.nuevoJuego);
     }
-    
+
+    /**
+     * Edicion completa. 'indice' es la posicion (base 0) dentro del tier elegido;
+     * si el usuario escribe rank N, pasar N - 1.
+     */
+    public void editarJuego(Juego juego, String nombre, Tier tier, int indice, String imagen, Date fecha) {
+        getLista(juego.getTier()).remove(juego);   // se saca del tier ANTERIOR
+        juego.setName(nombre);
+        juego.setTier(tier);
+        juego.setImage(imagen);
+        juego.setEndDate(fecha);
+        insertar(juego, indice);
+        avisar(Eventos.nuevoJuego);
+    }
+
+    private void insertar(Juego juego, int indice) {
+        ArrayList<Juego> destino = getLista(juego.getTier());
+        int pos = Math.max(0, Math.min(indice, destino.size()));
+        destino.add(pos, juego);
+    }
+
     public Juego buscarJuegoPorNombre(String nombre) {
         for(Juego j: juegos){
             if(j.getName().equals(nombre)){
@@ -111,28 +141,13 @@ public class Lista extends Observable {
         }
         return null;
     }
+
+    /** Baja: ArrayList.remove corre los siguientes un lugar, asi que no queda hueco. */
     public void eliminarJuego(Juego juego) {
         juegos.remove(juego);
-        File imagen = new File(juego.getImage());
-        imagen.delete();
-        switch(juego.getTier()){
-            case Tier.LIFECHANGER :
-                rankLifeChanger.remove(juego);
-                break;
-            case Tier.S :
-                rankS.remove(juego);
-                break;
-            case Tier.A :
-                rankA.remove(juego);
-                break;
-            case Tier.B :
-                rankB.remove(juego);
-                break;
-            case Tier.C :
-                rankC.remove(juego);
-                break;
-            default : 
-                break;
+        getLista(juego.getTier()).remove(juego);
+        if (juego.getImage() != null) {
+            new File(juego.getImage()).delete();
         }
         avisar(Eventos.nuevoJuego);
     }

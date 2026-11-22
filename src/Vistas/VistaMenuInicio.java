@@ -43,6 +43,9 @@ import javax.swing.Icon;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.JFileChooser;
+import javax.swing.JOptionPane;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -133,18 +136,48 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
     }
 
     private JPanel crearBarraPestanas() {
-        JPanel barra = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        JPanel barra = new JPanel(new BorderLayout());
         barra.setBackground(PANEL);
         barra.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0, 0, 1, 0, BORDE),
-                new EmptyBorder(0, 14, 0, 0)));
+                new EmptyBorder(0, 14, 0, 14)));
 
+        JPanel pestanas = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        pestanas.setOpaque(false);
         BotonPestana biblioteca = new BotonPestana("Biblioteca", Glifo.BIBLIOTECA, true);
         BotonPestana tierList = new BotonPestana("Tier List", Glifo.COPA, false);
         tierList.addActionListener(e -> abrirTierList());
+        pestanas.add(biblioteca);
+        pestanas.add(tierList);
+        barra.add(pestanas, BorderLayout.WEST);
 
-        barra.add(biblioteca);
-        barra.add(tierList);
+        BotonRedondo importar = new BotonRedondo("Importar lista", Glifo.IMPORTAR,
+                PANEL_SECUNDARIO, new Color(45, 50, 72), BORDE);
+        importar.setFont(new Font(FUENTE, Font.PLAIN, 16));
+        importar.setPreferredSize(new Dimension(180, 38));
+        importar.addActionListener(e -> importarLista());
+
+        BotonRedondo crearLista = new BotonRedondo("Nueva lista", Glifo.MAS,
+                PANEL_SECUNDARIO, new Color(45, 50, 72), BORDE);
+        crearLista.setFont(new Font(FUENTE, Font.PLAIN, 16));
+        crearLista.setPreferredSize(new Dimension(180, 38));
+        crearLista.addActionListener(e -> CrearLista());
+
+        int gap = 8;
+
+        JPanel botones = new JPanel(
+                new FlowLayout(FlowLayout.RIGHT, gap, 0)
+        );
+        botones.setOpaque(false);
+
+        botones.add(crearLista);
+        botones.add(importar);
+
+        JPanel derecha = new JPanel(new GridBagLayout());
+        derecha.setOpaque(false);
+        derecha.add(botones);
+
+        barra.add(derecha, BorderLayout.EAST);
         return barra;
     }
 
@@ -300,6 +333,26 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         }
     }
 
+    private void importarLista() {
+        JFileChooser fc = new JFileChooser();
+        fc.setDialogTitle("Selecciona el lista.json a importar");
+        fc.setFileFilter(new FileNameExtensionFilter("Lista (*.json)", "json"));
+        if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        try {
+            String resumen = controller.importarLista(fc.getSelectedFile());
+            JOptionPane.showMessageDialog(this, resumen, "Importacion terminada", JOptionPane.INFORMATION_MESSAGE);
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, "No se pudo importar: " + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void CrearLista(){
+        return;
+    }
+
     private void editarSeleccionado() {
         Juego juego = listaJuegos.getSelectedValue();
         if (juego == null) {
@@ -365,7 +418,7 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
                 ? new SimpleDateFormat("dd/MM/yyyy").format(j.getEndDate()) : "-");
         pildoraTier.setText(j.getTier().getNombre());
         pildoraTier.revalidate();
-        txtRank.setText(String.valueOf(j.getRank()));
+        txtRank.setText(String.valueOf(controller.getGameRank(j)));
         portada.setImagen(cargarImagen(String.valueOf(j.getImage())));
     }
 
@@ -732,7 +785,7 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
     // =====================================================================
     //  Iconos dibujados con Java2D (sin archivos externos)
     // =====================================================================
-    private enum Glifo { MAS, LAPIZ, BASURA, LUPA, BIBLIOTECA, COPA }
+    private enum Glifo { MAS, LAPIZ, BASURA, LUPA, BIBLIOTECA, COPA, IMPORTAR }
 
     private static class GlyphIcon implements Icon {
         private final Glifo glifo;
@@ -808,6 +861,16 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
                     g2.setStroke(new BasicStroke(s * 0.08f));
                     g2.draw(new Ellipse2D.Float(s * 0.04f, s * 0.18f, s * 0.2f, s * 0.24f));
                     g2.draw(new Ellipse2D.Float(s * 0.76f, s * 0.18f, s * 0.2f, s * 0.24f));
+                    break;
+                }
+                case IMPORTAR: {
+                    g2.draw(new Line2D.Float(s * 0.5f, s * 0.1f, s * 0.5f, s * 0.62f));
+                    Path2D flecha = new Path2D.Float();
+                    flecha.moveTo(s * 0.28f, s * 0.42f);
+                    flecha.lineTo(s * 0.5f, s * 0.64f);
+                    flecha.lineTo(s * 0.72f, s * 0.42f);
+                    g2.draw(flecha);
+                    g2.draw(new Line2D.Float(s * 0.15f, s * 0.88f, s * 0.85f, s * 0.88f));
                     break;
                 }
                 default:

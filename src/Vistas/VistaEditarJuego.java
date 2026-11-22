@@ -6,6 +6,8 @@ package Vistas;
 
 import Controladores.ListaController;
 import Modelo.Juego;
+import Modelo.Lista;
+
 import java.awt.Image;
 import java.io.File;
 import java.text.SimpleDateFormat;
@@ -262,7 +264,7 @@ public class VistaEditarJuego extends javax.swing.JDialog {
 
     private void cargarDatosJuego() {
         txtNombre.setText(juego.getName());
-        numRank.setText(String.valueOf(juego.getRank()));
+        numRank.setText(String.valueOf(controller.getGameRank(juego)));
         SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
         String fechaFormateada = sdf.format(juego.getEndDate());
         endDate.setText(fechaFormateada);
