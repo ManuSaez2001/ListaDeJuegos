@@ -1,0 +1,602 @@
+{
+  "juegos": [
+    {
+      "name": "Persona 3 Reload",
+      "tier": "LIFECHANGER",
+      "rank": 0,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Persona 3 Reload.jpg",
+      "endDate": "Feb 25, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Pathfinder Kingmaker",
+      "tier": "LIFECHANGER",
+      "rank": 1,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Pathfinder Kingmaker.jpg",
+      "endDate": "Jun 17, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "FE Three Houses",
+      "tier": "S",
+      "rank": 5,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\FE Three Houses.jpg",
+      "endDate": "Oct 9, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Devil May Cry 3",
+      "tier": "S",
+      "rank": 10,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Devil May Cry 3.jpg",
+      "endDate": "May 14, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Outer Wilds",
+      "tier": "S",
+      "rank": 13,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Outer Wilds.jpg",
+      "endDate": "Jun 24, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Dishonored",
+      "tier": "S",
+      "rank": 20,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Dishonored.jpg",
+      "endDate": "Oct 23, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Ghost of Tsushima",
+      "tier": "S",
+      "rank": 25,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Ghost of Tsushima.jpg",
+      "endDate": "Jun 10, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Mass Effect",
+      "tier": "S",
+      "rank": 15,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Mass Effect.jpg",
+      "endDate": "Dec 3, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Triangle Strategy",
+      "tier": "S",
+      "rank": 30,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Triangle Strategy.jpg",
+      "endDate": "Aug 16, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Onimusha",
+      "tier": "S",
+      "rank": 35,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Onimusha.jpg",
+      "endDate": "Dec 10, 2023, 12:00:00 AM"
+    },
+    {
+      "name": "Dark Souls 3",
+      "tier": "S",
+      "rank": 40,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Dark Souls 3.jpg",
+      "endDate": "Jul 4, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "FE Path of Radiance",
+      "tier": "S",
+      "rank": 45,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\FE Path of Radiance.jpg",
+      "endDate": "Jan 28, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Devil May Cry 5",
+      "tier": "S",
+      "rank": 50,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Devil May Cry 5.jpg",
+      "endDate": "May 1, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Sparking Zero",
+      "tier": "S",
+      "rank": 55,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Sparking Zero.jpg",
+      "endDate": "Oct 13, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "DBZ Kakarot",
+      "tier": "S",
+      "rank": 60,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\DBZ Kakarot.png",
+      "endDate": "Jul 29, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Sifu",
+      "tier": "S",
+      "rank": 65,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Sifu.jpg",
+      "endDate": "Apr 10, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "The Quarry",
+      "tier": "S",
+      "rank": 70,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\The Quarry.jpg",
+      "endDate": "Aug 13, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Hades 2",
+      "tier": "S",
+      "rank": 75,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Hades 2.jpeg",
+      "endDate": "Jun 1, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Final Fantasy XVI",
+      "tier": "S",
+      "rank": 1,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Final Fantasy XVI.jpg",
+      "endDate": "Oct 21, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Mass Effect 2",
+      "tier": "S",
+      "rank": 0,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Mass Effect 2.jpeg",
+      "endDate": "Dec 27, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Mass Effect 3",
+      "tier": "S",
+      "rank": 7,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Mass Effect 3.jpg",
+      "endDate": "Dec 31, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Dark souls",
+      "tier": "S",
+      "rank": 47,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Dark souls.jpg",
+      "endDate": "Dec 12, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Dishonored 2",
+      "tier": "A",
+      "rank": 0,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Dishonored 2.jpg",
+      "endDate": "Nov 2, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Star Wars Jedi Survivor",
+      "tier": "A",
+      "rank": 5,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Star Wars Jedi Survivor.jpg",
+      "endDate": "Mar 11, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "12 Minutes",
+      "tier": "A",
+      "rank": 10,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\12 Minutes.jpg",
+      "endDate": "Nov 28, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Naruto SUNS 4",
+      "tier": "A",
+      "rank": 15,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Naruto SUNS 4.jpg",
+      "endDate": "Dec 13, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Eternights",
+      "tier": "A",
+      "rank": 20,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Eternights.jpg",
+      "endDate": "Sep 7, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Digimon Cyber Sleuth",
+      "tier": "A",
+      "rank": 25,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Digimon Cyber Sleuth.jpg",
+      "endDate": "Nov 5, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Dark pictures HOTA",
+      "tier": "A",
+      "rank": 30,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Dark pictures HOTA.jpeg",
+      "endDate": "Sep 7, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Spiderman Miles Morales",
+      "tier": "A",
+      "rank": 35,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Spiderman Miles Morales.jpg",
+      "endDate": "Aug 1, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Sons of the forest",
+      "tier": "A",
+      "rank": 40,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Sons of the forest.jpg",
+      "endDate": "Jan 22, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Paranormasight",
+      "tier": "A",
+      "rank": 50,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Paranormasight.png",
+      "endDate": "Dec 21, 2023, 12:00:00 AM"
+    },
+    {
+      "name": "Devil May Cry 4",
+      "tier": "A",
+      "rank": 55,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Devil May Cry 4.jpg",
+      "endDate": "Apr 13, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Wizard of Legend",
+      "tier": "A",
+      "rank": 60,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Wizard of Legend.jpg",
+      "endDate": "Apr 17, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Fire Emblem Engage",
+      "tier": "B",
+      "rank": 0,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Fire Emblem Engage.jpg",
+      "endDate": "Sep 20, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "We were here too",
+      "tier": "B",
+      "rank": 5,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\We were here too.jpg",
+      "endDate": "Nov 20, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Casting of Frank Stone",
+      "tier": "B",
+      "rank": 10,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Casting of Frank Stone.jpg",
+      "endDate": "Sep 6, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Spyro 2",
+      "tier": "B",
+      "rank": 20,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Spyro 2.jpg",
+      "endDate": "Apr 12, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Suicide Squad KTJL",
+      "tier": "B",
+      "rank": 25,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Suicide Squad KTJL.jpg",
+      "endDate": "Dec 1, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Inscryption",
+      "tier": "B",
+      "rank": 35,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Inscryption.jpg",
+      "endDate": "Apr 12, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Emily is away 3",
+      "tier": "B",
+      "rank": 40,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Emily is away 3.jpg",
+      "endDate": "Sep 4, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Unboxing Cryptic killer",
+      "tier": "C",
+      "rank": 50,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Unboxing Cryptic killer.jpg",
+      "endDate": "Mar 15, 2024, 12:00:00 AM"
+    }
+  ],
+  "rankLifeChanger": [
+    {
+      "name": "Persona 3 Reload",
+      "tier": "LIFECHANGER",
+      "rank": 0,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Persona 3 Reload.jpg",
+      "endDate": "Feb 25, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Pathfinder Kingmaker",
+      "tier": "LIFECHANGER",
+      "rank": 1,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Pathfinder Kingmaker.jpg",
+      "endDate": "Jun 17, 2024, 12:00:00 AM"
+    }
+  ],
+  "rankS": [
+    {
+      "name": "Mass Effect 2",
+      "tier": "S",
+      "rank": 0,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Mass Effect 2.jpeg",
+      "endDate": "Dec 27, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Final Fantasy XVI",
+      "tier": "S",
+      "rank": 1,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Final Fantasy XVI.jpg",
+      "endDate": "Oct 21, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "FE Three Houses",
+      "tier": "S",
+      "rank": 5,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\FE Three Houses.jpg",
+      "endDate": "Oct 9, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Mass Effect 3",
+      "tier": "S",
+      "rank": 7,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Mass Effect 3.jpg",
+      "endDate": "Dec 31, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Devil May Cry 3",
+      "tier": "S",
+      "rank": 10,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Devil May Cry 3.jpg",
+      "endDate": "May 14, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Outer Wilds",
+      "tier": "S",
+      "rank": 13,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Outer Wilds.jpg",
+      "endDate": "Jun 24, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Mass Effect",
+      "tier": "S",
+      "rank": 15,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Mass Effect.jpg",
+      "endDate": "Dec 3, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Dishonored",
+      "tier": "S",
+      "rank": 20,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Dishonored.jpg",
+      "endDate": "Oct 23, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Ghost of Tsushima",
+      "tier": "S",
+      "rank": 25,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Ghost of Tsushima.jpg",
+      "endDate": "Jun 10, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Triangle Strategy",
+      "tier": "S",
+      "rank": 30,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Triangle Strategy.jpg",
+      "endDate": "Aug 16, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Onimusha",
+      "tier": "S",
+      "rank": 35,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Onimusha.jpg",
+      "endDate": "Dec 10, 2023, 12:00:00 AM"
+    },
+    {
+      "name": "Dark Souls 3",
+      "tier": "S",
+      "rank": 40,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Dark Souls 3.jpg",
+      "endDate": "Jul 4, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "FE Path of Radiance",
+      "tier": "S",
+      "rank": 45,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\FE Path of Radiance.jpg",
+      "endDate": "Jan 28, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Dark souls",
+      "tier": "S",
+      "rank": 47,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Dark souls.jpg",
+      "endDate": "Dec 12, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Devil May Cry 5",
+      "tier": "S",
+      "rank": 50,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Devil May Cry 5.jpg",
+      "endDate": "May 1, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Sparking Zero",
+      "tier": "S",
+      "rank": 55,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Sparking Zero.jpg",
+      "endDate": "Oct 13, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "DBZ Kakarot",
+      "tier": "S",
+      "rank": 60,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\DBZ Kakarot.png",
+      "endDate": "Jul 29, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Sifu",
+      "tier": "S",
+      "rank": 65,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Sifu.jpg",
+      "endDate": "Apr 10, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "The Quarry",
+      "tier": "S",
+      "rank": 70,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\The Quarry.jpg",
+      "endDate": "Aug 13, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Hades 2",
+      "tier": "S",
+      "rank": 75,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Hades 2.jpeg",
+      "endDate": "Jun 1, 2024, 12:00:00 AM"
+    }
+  ],
+  "rankA": [
+    {
+      "name": "Dishonored 2",
+      "tier": "A",
+      "rank": 0,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Dishonored 2.jpg",
+      "endDate": "Nov 2, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Star Wars Jedi Survivor",
+      "tier": "A",
+      "rank": 5,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Star Wars Jedi Survivor.jpg",
+      "endDate": "Mar 11, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "12 Minutes",
+      "tier": "A",
+      "rank": 10,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\12 Minutes.jpg",
+      "endDate": "Nov 28, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Naruto SUNS 4",
+      "tier": "A",
+      "rank": 15,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Naruto SUNS 4.jpg",
+      "endDate": "Dec 13, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Eternights",
+      "tier": "A",
+      "rank": 20,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Eternights.jpg",
+      "endDate": "Sep 7, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Digimon Cyber Sleuth",
+      "tier": "A",
+      "rank": 25,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Digimon Cyber Sleuth.jpg",
+      "endDate": "Nov 5, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Dark pictures HOTA",
+      "tier": "A",
+      "rank": 30,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Dark pictures HOTA.jpeg",
+      "endDate": "Sep 7, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Spiderman Miles Morales",
+      "tier": "A",
+      "rank": 35,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Spiderman Miles Morales.jpg",
+      "endDate": "Aug 1, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Sons of the forest",
+      "tier": "A",
+      "rank": 40,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Sons of the forest.jpg",
+      "endDate": "Jan 22, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Paranormasight",
+      "tier": "A",
+      "rank": 50,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Paranormasight.png",
+      "endDate": "Dec 21, 2023, 12:00:00 AM"
+    },
+    {
+      "name": "Devil May Cry 4",
+      "tier": "A",
+      "rank": 55,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Devil May Cry 4.jpg",
+      "endDate": "Apr 13, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Wizard of Legend",
+      "tier": "A",
+      "rank": 60,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Wizard of Legend.jpg",
+      "endDate": "Apr 17, 2024, 12:00:00 AM"
+    }
+  ],
+  "rankB": [
+    {
+      "name": "Fire Emblem Engage",
+      "tier": "B",
+      "rank": 0,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Fire Emblem Engage.jpg",
+      "endDate": "Sep 20, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "We were here too",
+      "tier": "B",
+      "rank": 5,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\We were here too.jpg",
+      "endDate": "Nov 20, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Casting of Frank Stone",
+      "tier": "B",
+      "rank": 10,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Casting of Frank Stone.jpg",
+      "endDate": "Sep 6, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Spyro 2",
+      "tier": "B",
+      "rank": 20,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Spyro 2.jpg",
+      "endDate": "Apr 12, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Suicide Squad KTJL",
+      "tier": "B",
+      "rank": 25,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Suicide Squad KTJL.jpg",
+      "endDate": "Dec 1, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Inscryption",
+      "tier": "B",
+      "rank": 35,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Inscryption.jpg",
+      "endDate": "Apr 12, 2024, 12:00:00 AM"
+    },
+    {
+      "name": "Emily is away 3",
+      "tier": "B",
+      "rank": 40,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Emily is away 3.jpg",
+      "endDate": "Sep 4, 2024, 12:00:00 AM"
+    }
+  ],
+  "rankC": [
+    {
+      "name": "Unboxing Cryptic killer",
+      "tier": "C",
+      "rank": 50,
+      "imageRoute": "D:\\NetBeansProjects\\ListaDeJuegos\\imgs\\Unboxing Cryptic killer.jpg",
+      "endDate": "Mar 15, 2024, 12:00:00 AM"
+    }
+  ]
+}
