@@ -73,6 +73,7 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
     private BotonRedondo btnEditarJuego;
     private BotonRedondo btnEliminarJuego;
     private BotonRedondo btnListas;
+    private BotonRedondo btnEliminarLista;
     private BotonPestana pestanaBiblioteca;
     private BotonPestana pestanaTierList;
     private PanelTierList panelTierList;
@@ -169,6 +170,14 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         btnListas.setPreferredSize(new Dimension(200, 38));
         btnListas.addActionListener(e -> mostrarMenuListas());
 
+        // Discreto a proposito: solo icono, gris, al final de la barra
+        btnEliminarLista = new BotonRedondo("", Glifo.BASURA, PANEL_SECUNDARIO, HOVER_SECUNDARIO, BORDE);
+        btnEliminarLista.setIcon(new GlyphIcon(Glifo.BASURA, 16, null));
+        btnEliminarLista.setForeground(TEXTO_SECUNDARIO);
+        btnEliminarLista.setPreferredSize(new Dimension(38, 38));
+        btnEliminarLista.setToolTipText("Eliminar la lista actual");
+        btnEliminarLista.addActionListener(e -> eliminarListaActual());
+
         BotonRedondo importar = new BotonRedondo("Importar lista", Glifo.IMPORTAR,
                 PANEL_SECUNDARIO, HOVER_SECUNDARIO, BORDE);
         importar.setFont(new Font(FUENTE, Font.PLAIN, 16));
@@ -180,8 +189,10 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         GridBagConstraints c = new GridBagConstraints();
         c.insets = new Insets(0, 0, 0, 10);
         derecha.add(btnListas, c);
-        c.insets = new Insets(0, 0, 0, 0);
+        c.insets = new Insets(0, 0, 0, 6);
         derecha.add(importar, c);
+        c.insets = new Insets(0, 0, 0, 0);
+        derecha.add(btnEliminarLista, c);
         barra.add(derecha, BorderLayout.EAST);
         return barra;
     }
@@ -339,6 +350,43 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         String nombre = controller.getNombreListaActual();
         setTitle(nombre == null ? "Lista de videojuegos" : "Lista de videojuegos - " + nombre);
         btnListas.setText("Lista: " + (nombre == null ? "-" : nombre) + "  ▼");
+        btnEliminarLista.setEnabled(nombre != null);
+    }
+
+    /** Pide confirmacion y elimina la lista abierta; despues se muestra otra (o se pide crear una). */
+    private void eliminarListaActual() {
+        String nombre = controller.getNombreListaActual();
+        if (nombre == null) {
+            return;
+        }
+        int juegos = controller.cantidadDeJuegos();
+        JOptionPane opcion = new JOptionPane(
+                "¿Eliminar la lista \"" + nombre + "\"" + (juegos == 1 ? " y su juego?" : " y sus " + juegos + " juegos?")
+                        + "\nEl archivo y las portadas que no use otra lista se moverán a la papelera de reciclaje.",
+                JOptionPane.WARNING_MESSAGE,
+                JOptionPane.YES_NO_OPTION,
+                null,
+                new String[]{"Eliminar", "Cancelar"},
+                "Cancelar"
+        );
+        opcion.setBackground(PANEL);
+        opcion.setForeground(TEXTO);
+        JDialog dialogo = opcion.createDialog(this, "Eliminar lista");
+        dialogo.getContentPane().setBackground(PANEL);
+        dialogo.setVisible(true);
+        Object respuesta = opcion.getValue();
+        dialogo.dispose();
+        if (!"Eliminar".equals(respuesta)) {
+            return;
+        }
+        try {
+            controller.eliminarListaActual();
+        } catch (IOException ex) {
+            mostrarError("Eliminar lista", ex.getMessage());
+        }
+        txtBuscar.setText("");
+        actualizarTituloYBoton();
+        asegurarListaAbierta();   // si era la ultima, se pide crear una nueva
     }
 
     private void mostrarMenuListas() {
@@ -379,45 +427,61 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
     }
 
     private void nuevaLista() {
-        String nombre = JOptionPane.showInputDialog(this,
-                "Nombre de la lista (por ejemplo 2024):", "Nueva lista", JOptionPane.PLAIN_MESSAGE);
-        if (nombre == null) {
-            return;
-        }
-        try {
-            controller.crearLista(nombre);
+        DialogoNombreLista.Resultado r = DialogoNombreLista.mostrar(this, "Nueva lista", Glifo.BIBLIOTECA,
+                "Las listas agrupan los juegos que terminas, por ejemplo una por año.",
+                "", "Crear lista", Glifo.MAS, "Cancelar", null,
+                nombre -> intentar(() -> controller.crearLista(nombre)));
+        if (r == DialogoNombreLista.Resultado.ACEPTADO) {
             txtBuscar.setText("");
             actualizarTituloYBoton();
-        } catch (IOException | IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "No se pudo crear la lista", JOptionPane.ERROR_MESSAGE);
         }
     }
 
-    /** Primera ejecucion: sin ninguna lista no se puede usar la app, asi que se pide una. */
-    private void asegurarListaAbierta() {
-        if (controller.hayListaAbierta()) {
-            return;
+    /** Ejecuta la accion de un dialogo de nombre: null si salio bien, si no el mensaje de error. */
+    private static String intentar(AccionLista accion) {
+        try {
+            accion.ejecutar();
+            return null;
+        } catch (IOException | IllegalArgumentException ex) {
+            return ex.getMessage();
         }
-        boolean hayVieja = controller.hayListaVieja();
-        String mensaje = hayVieja
-                ? "Se encontro tu lista anterior (lista.json).\nPonle un nombre para migrarla (por ejemplo 2024):"
-                : "Crea tu primera lista. Ponle un nombre (por ejemplo 2024):";
-        while (true) {
-            String nombre = JOptionPane.showInputDialog(this, mensaje, "Primera lista", JOptionPane.PLAIN_MESSAGE);
-            if (nombre == null) {
+    }
+
+    @FunctionalInterface
+    private interface AccionLista {
+        void ejecutar() throws IOException;
+    }
+
+    /**
+     * Primera ejecucion (o se elimino la ultima lista): sin ninguna lista no se puede usar la
+     * app, asi que se pide crear una, migrar el lista.json anterior o importar una.
+     * Cancelar cierra la app.
+     */
+    private void asegurarListaAbierta() {
+        while (!controller.hayListaAbierta()) {
+            DialogoNombreLista.Resultado r;
+            if (controller.hayListaVieja()) {
+                r = DialogoNombreLista.mostrar(this, "Migrar tu lista anterior", Glifo.IMPORTAR,
+                        "Encontramos tu lista del formato anterior (lista.json).\n"
+                                + "Ponle un nombre para pasarla al formato nuevo. El archivo original no se modifica.",
+                        "", "Migrar lista", Glifo.CHECK, "Salir", null,
+                        nombre -> intentar(() -> controller.adoptarListaVieja(nombre)));
+            } else {
+                r = DialogoNombreLista.mostrar(this, "Crea tu primera lista", Glifo.COPA,
+                        "Las listas agrupan los juegos que terminas, por ejemplo una por año.\n"
+                                + "Ponle un nombre para empezar, o importa una lista que ya tengas.",
+                        "", "Crear lista", Glifo.MAS, "Salir",
+                        new DialogoNombreLista.Extra("Importar", Glifo.IMPORTAR),
+                        nombre -> intentar(() -> controller.crearLista(nombre)));
+            }
+            if (r == DialogoNombreLista.Resultado.CANCELADO) {
                 System.exit(0);
             }
-            try {
-                if (hayVieja) {
-                    controller.adoptarListaVieja(nombre);
-                } else {
-                    controller.crearLista(nombre);
-                }
-                break;
-            } catch (IOException | IllegalArgumentException ex) {
-                JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            if (r == DialogoNombreLista.Resultado.EXTRA) {
+                importarLista();   // si se cancela, el bucle vuelve a mostrar el dialogo
             }
         }
+        txtBuscar.setText("");
         actualizarTituloYBoton();
     }
 
@@ -431,40 +495,63 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
             return;
         }
         File archivo = fc.getSelectedFile();
-        String nombre = controller.nombreDeArchivoImportado(archivo);
-        String mensaje = "Esta lista no tiene nombre. Ponle uno (por ejemplo 2024):";
+        String sugerido = controller.nombreDeArchivoImportado(archivo);
+        String descripcion = "Esta lista no tiene nombre. Ponle uno para crearla.";
         try {
-            if (nombre != null && controller.existeLista(nombre)) {
-                mensaje = "Ya existe una lista llamada \"" + nombre + "\". Elige otro nombre:";
-                nombre = null;
+            if (sugerido != null && controller.existeLista(sugerido)) {
+                descripcion = "Ya existe una lista llamada \"" + sugerido + "\". Elige otro nombre.";
+                sugerido = null;
             }
         } catch (IllegalArgumentException ex) {
-            nombre = null;   // el nombre del archivo no sirve como nombre de lista: se pide uno
+            sugerido = null;   // el nombre del archivo no sirve como nombre de lista: se pide uno
         }
-        while (true) {
-            if (nombre == null) {
-                nombre = JOptionPane.showInputDialog(this, mensaje, "Importar lista", JOptionPane.PLAIN_MESSAGE);
-                if (nombre == null) {
-                    return;   // cancelado
-                }
-            }
+
+        // Errores de E/S (archivo danado...) cierran el dialogo; los de nombre se muestran en el
+        String[] resumen = new String[1];
+        IOException[] fallo = new IOException[1];
+        java.util.function.Function<String, String> importar = nombre -> {
             try {
-                String resumen = controller.importarLista(archivo, nombre);
-                txtBuscar.setText("");
-                actualizarTituloYBoton();
-                JOptionPane.showMessageDialog(this, "Lista \"" + nombre.trim() + "\" creada.\n" + resumen,
-                        "Importacion terminada", JOptionPane.INFORMATION_MESSAGE);
-                return;
+                resumen[0] = controller.importarLista(archivo, nombre);
+                return null;
             } catch (IllegalArgumentException ex) {
-                // Nombre invalido o repetido: se vuelve a pedir
-                mensaje = ex.getMessage() + "\nElige otro nombre:";
-                nombre = null;
+                return ex.getMessage();
             } catch (IOException ex) {
-                JOptionPane.showMessageDialog(this, "No se pudo importar: " + ex.getMessage(),
-                        "Error", JOptionPane.ERROR_MESSAGE);
-                return;
+                fallo[0] = ex;
+                return null;
+            }
+        };
+
+        String nombre = sugerido;
+        if (nombre != null) {
+            // El archivo ya trae un nombre valido y libre: se importa sin preguntar
+            String error = importar.apply(nombre);
+            if (error != null) {
+                nombre = null;
+                descripcion = error;
             }
         }
+        if (nombre == null) {
+            String[] elegido = new String[1];
+            DialogoNombreLista.Resultado r = DialogoNombreLista.mostrar(this, "Importar lista", Glifo.IMPORTAR,
+                    descripcion + "\nSe creará una copia en el formato nuevo; el archivo original no se modifica.",
+                    "", "Importar", Glifo.CHECK, "Cancelar", null,
+                    n -> {
+                        elegido[0] = n;
+                        return importar.apply(n);
+                    });
+            if (r != DialogoNombreLista.Resultado.ACEPTADO) {
+                return;
+            }
+            nombre = elegido[0];
+        }
+        if (fallo[0] != null) {
+            mostrarError("No se pudo importar", fallo[0].getMessage());
+            return;
+        }
+        txtBuscar.setText("");
+        actualizarTituloYBoton();
+        JOptionPane.showMessageDialog(this, "Lista \"" + nombre.trim() + "\" creada.\n" + resumen[0],
+                "Importacion terminada", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void editarSeleccionado() {

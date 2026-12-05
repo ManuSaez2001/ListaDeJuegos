@@ -16,8 +16,10 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  *
@@ -251,6 +253,11 @@ public class Sistema {
                 return true;
             }
         }
+        return imagenEnOtraLista(archivo);
+    }
+
+    /** true si alguna lista que no sea la abierta usa 'archivo' (o si alguna no se puede leer). */
+    private boolean imagenEnOtraLista(Path archivo) {
         try {
             for (String otra : repositorio.listar()) {
                 if (otra.equals(nombreLista)) {
@@ -271,6 +278,71 @@ public class Sistema {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Elimina la lista abierta. Su archivo (y la copia .bak) van a la papelera de reciclaje,
+     * igual que las portadas que ninguna otra lista usa, asi que se puede recuperar desde ahi.
+     * Despues se abre otra lista; si no queda ninguna, hayListaAbierta() pasa a ser false.
+     * <p>
+     * IOException: si no se pudo quitar el archivo de la lista no se cambio nada. Si fallo
+     * solo una portada o abrir la siguiente lista, la lista ya se elimino y el mensaje lo dice.
+     */
+    public void eliminarListaActual() throws IOException {
+        if (nombreLista == null) {
+            throw new IOException("No hay ninguna lista abierta");
+        }
+        String nombre = nombreLista;
+        Path archivo = rutaActual;
+        Set<Path> portadas = new LinkedHashSet<>();
+        for (Juego j : lista.getJuegos()) {
+            Path portada = RutasImagenes.resolver(j.getImage());
+            if (portada != null) {
+                portadas.add(portada);
+            }
+        }
+
+        // Primero el archivo de la lista: si falla, la lista sigue abierta y sin cambios
+        Papelera.mover(archivo);
+        nombreLista = null;
+        rutaActual = null;   // asi nadie vuelve a guardarla (por ejemplo al cerrar la app)
+        lista.limpiar();
+
+        List<String> pendientes = new ArrayList<>();
+        Path copia = Generador.rutaCopiaSeguridad(archivo);
+        try {
+            Papelera.mover(copia);
+        } catch (IOException e) {
+            pendientes.add(copia.getFileName().toString());
+        }
+        for (Path portada : portadas) {
+            // Fuera de imgs/ no es una copia de la app; las que usa otra lista se quedan
+            if (!RutasImagenes.carpetaImagenes().equals(portada.getParent()) || imagenEnOtraLista(portada)) {
+                continue;
+            }
+            try {
+                Papelera.mover(portada);
+            } catch (IOException e) {
+                pendientes.add(portada.getFileName().toString());
+            }
+        }
+
+        String siguiente = repositorio.listaInicial();
+        if (siguiente == null) {
+            lista.avisar(Lista.Eventos.nuevoJuego);
+        } else {
+            try {
+                abrirLista(siguiente);
+            } catch (IOException e) {
+                lista.avisar(Lista.Eventos.nuevoJuego);
+                throw new IOException("La lista \"" + nombre + "\" se elimino, pero no se pudo abrir \""
+                        + siguiente + "\": " + e.getMessage(), e);
+            }
+        }
+        if (!pendientes.isEmpty()) {
+            throw new IOException("La lista \"" + nombre + "\" se elimino, pero no se pudieron quitar: "
+                    + String.join(", ", pendientes));
+        }
     }
 
     /** Borra la portada si existe, esta en imgs/ y ningun otro juego la usa. */
