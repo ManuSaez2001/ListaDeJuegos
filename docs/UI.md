@@ -36,6 +36,7 @@ Los valores viven en `Vistas/Tema.java` y los componentes en `Vistas/` (no redef
   - Principal: fondo `ACENTO`, hover `ACENTO.brighter()`, sin borde.
   - Secundario: `PANEL_SECUNDARIO`, hover `HOVER_SECUNDARIO`, borde `BORDE`.
   - Peligro: `ROJO_OSCURO`, hover `HOVER_ROJO`, borde `ROJO`.
+  - Solo icono, discreto (acciones poco frecuentes como "Eliminar lista"): secundario de 38×38, glifo 16 px en `TEXTO_SECUNDARIO`, con tooltip. Las acciones destructivas piden confirmación con "Cancelar" como opción por defecto.
 - **Campo de texto** (`Tema.campoTexto`, o `Tema.estilizarCampo` para uno ya creado): fondo `FONDO`, texto `TEXTO`, alto 44–48, `roundRect`, contorno `BORDE`, `placeholderText` de FlatLaf, icono opcional en `TEXTO_SECUNDARIO`.
   - Margen interior: texto a 14 px del borde (`PADDING_CAMPO`); el icono va a 12 px del borde y 10 px antes del texto. Nunca dejar texto ni iconos pegados al borde redondeado.
 - **Combo** (`Tema.combo`): mismos colores y margen que el campo (el texto se alinea con el de los campos); popup en `PANEL`, selección `ACENTO`.
@@ -44,6 +45,12 @@ Los valores viven en `Vistas/Tema.java` y los componentes en `Vistas/` (no redef
 - **Fila seleccionada** de lista: fondo `SELECCION` arco 14 con barra `ACENTO` de 5 px a la izquierda.
 - **Iconos**: `Glifo` + `GlyphIcon` dibujados con Java2D (sin archivos).
 - **Spinner** (carga): arco `ACENTO` girando sobre anillo `BORDE`, 56 px, centrado con un texto plain 18 `TEXTO_SECUNDARIO` debajo ("Cargando…"). Toda carga lenta (leer portadas, etc.) va en un `SwingWorker` fuera del EDT y muestra el spinner mientras tanto; los componentes Swing se crean en el EDT (`done()`).
+
+## Diálogos de nombre de lista (`DialogoNombreLista`)
+- Nueva lista, primera lista (FTUE), migrar `lista.json` e importar usan el mismo diálogo: `TarjetaPanel` con título bold 26 e icono `ACENTO`, separador, explicación plain 17 `TEXTO_SECUNDARIO`, etiqueta "Nombre de la lista" y campo con placeholder.
+- Los errores de validación se muestran debajo del campo (plain 16, `ROJO.brighter()`) y el diálogo sigue abierto; nada de ventanas de error encadenadas.
+- Botón principal `ACENTO` a la izquierda, secundarios a la derecha (en el FTUE: Crear lista / Importar / Salir). Enter acepta, Esc cancela.
+- No usar `JOptionPane.showInputDialog` para pedir datos.
 
 ## Tier List (`PanelTierList`)
 - Dentro de una `TarjetaPanel` como las de la Biblioteca. Filas con fondo `26,26,23` y etiqueta del color de su tier (excepción deliberada a la paleta), texto negro bold 20, ancho 150, nombres largos en dos líneas.

@@ -184,6 +184,15 @@ public class ListaController implements Observador{
         return sistema.listarListas();
     }
 
+    /** Elimina la lista abierta (va a la papelera) y abre otra si queda alguna. */
+    public void eliminarListaActual() throws IOException {
+        sistema.eliminarListaActual();
+    }
+
+    public int cantidadDeJuegos() {
+        return sistema.getListaCompletaJuegos().size();
+    }
+
     public void crearLista(String nombre) throws IOException {
         sistema.crearLista(nombre);
     }
