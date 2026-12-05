@@ -1,15 +1,12 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package Modelo;
 
 /**
- *
- * @author Nico
+ * Tiers de una lista, del mejor al peor. En el JSON se guarda el nombre de la constante
+ * (LIFECHANGER, S...), asi que el nombre visible se puede cambiar sin romper los archivos.
+ * Es la unica fuente de los nombres que se muestran (combo, pildora, tier list, imagen).
  */
 public enum Tier {
-    LIFECHANGER("Life Changer"),S("Actually Solid"),A("Pretty Good"),B("Not bad"),C("It fell");
+    LIFECHANGER("Life Changer"), S("Actually Solid"), A("Pretty Good"), B("Not Bad Not Good"), C("It Fell");
 
     private final String nombre;
     Tier(String nom){

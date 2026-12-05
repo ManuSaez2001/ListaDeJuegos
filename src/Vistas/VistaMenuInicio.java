@@ -3,9 +3,11 @@ package Vistas;
 import Controladores.ListaController;
 import Controladores.VistaLista;
 import Modelo.Juego;
+import com.formdev.flatlaf.util.SystemFileChooser;
 
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
@@ -37,24 +39,11 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.imageio.ImageIO;
-import javax.swing.BorderFactory;
-import javax.swing.DefaultListModel;
-import javax.swing.Icon;
-import javax.swing.ImageIcon;
-import javax.swing.JButton;
-import javax.swing.JComponent;
-import javax.swing.JFileChooser;
-import javax.swing.JOptionPane;
+import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextField;
-import javax.swing.ListCellRenderer;
-import javax.swing.ListSelectionModel;
-import javax.swing.WindowConstants;
+
+import static Vistas.Imagenes.*;
+import static Vistas.Tema.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -64,20 +53,6 @@ import javax.swing.event.DocumentListener;
  * Usar con FlatLaf: FlatDarkLaf.setup() antes de crear la ventana.
  */
 public class VistaMenuInicio extends JFrame implements VistaLista {
-
-    // ---------- Paleta ----------
-    private static final Color FONDO = new Color(18, 20, 32);
-    private static final Color PANEL = new Color(25, 28, 43);
-    private static final Color PANEL_SECUNDARIO = new Color(33, 37, 55);
-    private static final Color SELECCION = new Color(65, 61, 120);
-    private static final Color ACENTO = new Color(123, 97, 255);
-    private static final Color TEXTO = new Color(235, 237, 248);
-    private static final Color TEXTO_SECUNDARIO = new Color(160, 166, 190);
-    private static final Color ROJO = new Color(190, 55, 75);
-    private static final Color ROJO_OSCURO = new Color(95, 32, 45);
-    private static final Color BORDE = new Color(48, 52, 73);
-
-    private static final String FUENTE = "Segoe UI";
 
     // ---------- Estado ----------
     private ListaController controller;
@@ -97,22 +72,43 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
     private BotonRedondo btnRegistrarJuego;
     private BotonRedondo btnEditarJuego;
     private BotonRedondo btnEliminarJuego;
+    private BotonRedondo btnListas;
+    private BotonPestana pestanaBiblioteca;
+    private BotonPestana pestanaTierList;
+    private PanelTierList panelTierList;
+    private final CardLayout pestanas = new CardLayout();
+    private final JPanel contenido = new JPanel(pestanas);
+
+    private static final String PESTANA_BIBLIOTECA = "biblioteca";
+    private static final String PESTANA_TIER_LIST = "tierlist";
 
     public VistaMenuInicio() throws IOException {
+        ImageIcon icono = new ImageIcon(
+                getClass().getResource("/images/icon.png")
+
+        );
+        setIconImage(icono.getImage());
         construirUI();
         controller = new ListaController(this);
-        setTitle("Lista de videojuegos");
+        actualizarTituloYBoton();
     }
 
     // =====================================================================
     //  Construccion de la interfaz
     // =====================================================================
-    private void construirUI() {
-        setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+    private void construirUI() throws IOException {
+        // Se cierra desde formWindowClosing, que primero intenta guardar
+        setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+        getRootPane().putClientProperty("JRootPane.titleBarHeight", 44);
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
                 formWindowClosing();
+            }
+
+            @Override
+            public void windowOpened(WindowEvent e) {
+                asegurarListaAbierta();
             }
         });
 
@@ -127,7 +123,22 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         cuerpo.add(crearTarjetaLista());
         cuerpo.add(crearTarjetaDetalle());
 
-        getContentPane().add(cuerpo, BorderLayout.CENTER);
+        // Tier List: otra pestana de la misma ventana (antes era una ventana aparte)
+        panelTierList = new PanelTierList();
+        JPanel tierList = new JPanel(new BorderLayout());
+        tierList.setOpaque(false);
+        tierList.setBorder(new EmptyBorder(14, 14, 14, 14));
+        // Tarjeta como las de la Biblioteca: enmarca los colores de los tiers con la paleta de la app
+        TarjetaPanel tarjetaTier = new TarjetaPanel(PANEL, BORDE);
+        tarjetaTier.setLayout(new BorderLayout());
+        tarjetaTier.setBorder(new EmptyBorder(14, 14, 14, 10));
+        tarjetaTier.add(panelTierList, BorderLayout.CENTER);
+        tierList.add(tarjetaTier, BorderLayout.CENTER);
+
+        contenido.setOpaque(false);
+        contenido.add(cuerpo, PESTANA_BIBLIOTECA);
+        contenido.add(tierList, PESTANA_TIER_LIST);
+        getContentPane().add(contenido, BorderLayout.CENTER);
 
         setMinimumSize(new Dimension(900, 600));
         setSize(1100, 700);
@@ -144,39 +155,33 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
 
         JPanel pestanas = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         pestanas.setOpaque(false);
-        BotonPestana biblioteca = new BotonPestana("Biblioteca", Glifo.BIBLIOTECA, true);
-        BotonPestana tierList = new BotonPestana("Tier List", Glifo.COPA, false);
-        tierList.addActionListener(e -> abrirTierList());
-        pestanas.add(biblioteca);
-        pestanas.add(tierList);
+        pestanaBiblioteca = new BotonPestana("Biblioteca", Glifo.BIBLIOTECA, true);
+        pestanaTierList = new BotonPestana("Tier List", Glifo.COPA, false);
+        pestanaBiblioteca.addActionListener(e -> mostrarPestana(PESTANA_BIBLIOTECA));
+        pestanaTierList.addActionListener(e -> mostrarPestana(PESTANA_TIER_LIST));
+        pestanas.add(pestanaBiblioteca);
+        pestanas.add(pestanaTierList);
         barra.add(pestanas, BorderLayout.WEST);
 
+        btnListas = new BotonRedondo("Lista: -", Glifo.BIBLIOTECA,
+                PANEL_SECUNDARIO, HOVER_SECUNDARIO, BORDE);
+        btnListas.setFont(new Font(FUENTE, Font.PLAIN, 16));
+        btnListas.setPreferredSize(new Dimension(200, 38));
+        btnListas.addActionListener(e -> mostrarMenuListas());
+
         BotonRedondo importar = new BotonRedondo("Importar lista", Glifo.IMPORTAR,
-                PANEL_SECUNDARIO, new Color(45, 50, 72), BORDE);
+                PANEL_SECUNDARIO, HOVER_SECUNDARIO, BORDE);
         importar.setFont(new Font(FUENTE, Font.PLAIN, 16));
         importar.setPreferredSize(new Dimension(180, 38));
         importar.addActionListener(e -> importarLista());
 
-        BotonRedondo crearLista = new BotonRedondo("Nueva lista", Glifo.MAS,
-                PANEL_SECUNDARIO, new Color(45, 50, 72), BORDE);
-        crearLista.setFont(new Font(FUENTE, Font.PLAIN, 16));
-        crearLista.setPreferredSize(new Dimension(180, 38));
-        crearLista.addActionListener(e -> CrearLista());
-
-        int gap = 8;
-
-        JPanel botones = new JPanel(
-                new FlowLayout(FlowLayout.RIGHT, gap, 0)
-        );
-        botones.setOpaque(false);
-
-        botones.add(crearLista);
-        botones.add(importar);
-
-        JPanel derecha = new JPanel(new GridBagLayout());
+        JPanel derecha = new JPanel(new GridBagLayout());   // centra los botones verticalmente
         derecha.setOpaque(false);
-        derecha.add(botones);
-
+        GridBagConstraints c = new GridBagConstraints();
+        c.insets = new Insets(0, 0, 0, 10);
+        derecha.add(btnListas, c);
+        c.insets = new Insets(0, 0, 0, 0);
+        derecha.add(importar, c);
         barra.add(derecha, BorderLayout.EAST);
         return barra;
     }
@@ -194,9 +199,7 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         txtBuscar.setPreferredSize(new Dimension(100, 48));
         // Propiedades de FlatLaf (se ignoran si no esta instalado)
         txtBuscar.putClientProperty("JTextField.placeholderText", "Buscar juegos...");
-        txtBuscar.putClientProperty("JTextField.leadingIcon", new GlyphIcon(Glifo.LUPA, 20, TEXTO_SECUNDARIO));
-        txtBuscar.putClientProperty("JComponent.roundRect", true);
-        txtBuscar.putClientProperty("JComponent.outline", BORDE);
+        estilizarCampo(txtBuscar, new GlyphIcon(Glifo.LUPA, 20, TEXTO_SECUNDARIO));
         txtBuscar.getDocument().addDocumentListener(new DocumentListener() {
             @Override public void insertUpdate(DocumentEvent e) { aplicarFiltro(); }
             @Override public void removeUpdate(DocumentEvent e) { aplicarFiltro(); }
@@ -283,9 +286,9 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         sur.add(btnRegistrarJuego);
         sur.add(javax.swing.Box.createVerticalStrut(12));
 
-        btnEditarJuego = new BotonRedondo("Editar juego", Glifo.LAPIZ, PANEL_SECUNDARIO, new Color(45, 50, 72), BORDE);
+        btnEditarJuego = new BotonRedondo("Editar juego", Glifo.LAPIZ, PANEL_SECUNDARIO, HOVER_SECUNDARIO, BORDE);
         btnEditarJuego.addActionListener(e -> editarSeleccionado());
-        btnEliminarJuego = new BotonRedondo("Eliminar juego", Glifo.BASURA, ROJO_OSCURO, new Color(125, 40, 58), ROJO);
+        btnEliminarJuego = new BotonRedondo("Eliminar juego", Glifo.BASURA, ROJO_OSCURO, HOVER_ROJO, ROJO);
         btnEliminarJuego.addActionListener(e -> eliminarSeleccionado());
 
         JPanel fila = new JPanel(new GridLayout(1, 2, 12, 0));
@@ -322,35 +325,146 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
     // =====================================================================
     //  Acciones
     // =====================================================================
-    private void abrirTierList() {
-        new VistaTierListInicio().setVisible(true);
-        try {
-            controller.guardarDatosLista();
-            controller.prepararCerrar();
-            dispose();
-        } catch (IOException ex) {
-            Logger.getLogger(VistaMenuInicio.class.getName()).log(Level.SEVERE, null, ex);
+    private void mostrarPestana(String pestana) {
+        boolean esTierList = PESTANA_TIER_LIST.equals(pestana);
+        pestanaBiblioteca.setActiva(!esTierList);
+        pestanaTierList.setActiva(esTierList);
+        pestanas.show(contenido, pestana);
+        if (esTierList) {
+            panelTierList.alMostrar();
         }
     }
 
-    private void importarLista() {
-        JFileChooser fc = new JFileChooser();
-        fc.setDialogTitle("Selecciona el lista.json a importar");
-        fc.setFileFilter(new FileNameExtensionFilter("Lista (*.json)", "json"));
-        if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+    private void actualizarTituloYBoton() {
+        String nombre = controller.getNombreListaActual();
+        setTitle(nombre == null ? "Lista de videojuegos" : "Lista de videojuegos - " + nombre);
+        btnListas.setText("Lista: " + (nombre == null ? "-" : nombre) + "  ▼");
+    }
+
+    private void mostrarMenuListas() {
+        JPopupMenu menu = new JPopupMenu();
+        menu.setBackground(PANEL_SECUNDARIO);
+        menu.setBorder(BorderFactory.createMatteBorder(1,0,0,0,BORDE));
+        try {
+            String actual = controller.getNombreListaActual();
+            for (String nombre : controller.listarListas()) {
+                JCheckBoxMenuItem item = new JCheckBoxMenuItem(nombre, nombre.equals(actual));
+                item.setFont(new Font(FUENTE, Font.PLAIN, 16));
+                item.putClientProperty("FlatLaf.style", ESTILO_ITEM_MENU);
+                item.addActionListener(e -> cambiarALista(nombre));
+                menu.add(item);
+            }
+        } catch (IOException ex) {
+            mostrarError("No se pudieron leer las listas", ex.getMessage());
+        }
+        JMenuItem nueva = new JMenuItem("Nueva lista...");
+        nueva.setFont(new Font(FUENTE, Font.PLAIN, 16));
+        nueva.addActionListener(e -> nuevaLista());
+        nueva.putClientProperty("FlatLaf.style", ESTILO_ITEM_MENU);
+        menu.add(nueva);
+        menu.show(btnListas, 0, btnListas.getHeight());
+    }
+
+    private void cambiarALista(String nombre) {
+        if (nombre.equals(controller.getNombreListaActual())) {
             return;
         }
         try {
-            String resumen = controller.importarLista(fc.getSelectedFile());
-            JOptionPane.showMessageDialog(this, resumen, "Importacion terminada", JOptionPane.INFORMATION_MESSAGE);
-        } catch (IOException ex) {
-            JOptionPane.showMessageDialog(this, "No se pudo importar: " + ex.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
+            controller.abrirLista(nombre);
+            txtBuscar.setText("");
+            actualizarTituloYBoton();
+        } catch (IOException | IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "No se pudo abrir la lista", JOptionPane.ERROR_MESSAGE);
         }
     }
 
-    private void CrearLista(){
-        return;
+    private void nuevaLista() {
+        String nombre = JOptionPane.showInputDialog(this,
+                "Nombre de la lista (por ejemplo 2024):", "Nueva lista", JOptionPane.PLAIN_MESSAGE);
+        if (nombre == null) {
+            return;
+        }
+        try {
+            controller.crearLista(nombre);
+            txtBuscar.setText("");
+            actualizarTituloYBoton();
+        } catch (IOException | IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "No se pudo crear la lista", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    /** Primera ejecucion: sin ninguna lista no se puede usar la app, asi que se pide una. */
+    private void asegurarListaAbierta() {
+        if (controller.hayListaAbierta()) {
+            return;
+        }
+        boolean hayVieja = controller.hayListaVieja();
+        String mensaje = hayVieja
+                ? "Se encontro tu lista anterior (lista.json).\nPonle un nombre para migrarla (por ejemplo 2024):"
+                : "Crea tu primera lista. Ponle un nombre (por ejemplo 2024):";
+        while (true) {
+            String nombre = JOptionPane.showInputDialog(this, mensaje, "Primera lista", JOptionPane.PLAIN_MESSAGE);
+            if (nombre == null) {
+                System.exit(0);
+            }
+            try {
+                if (hayVieja) {
+                    controller.adoptarListaVieja(nombre);
+                } else {
+                    controller.crearLista(nombre);
+                }
+                break;
+            } catch (IOException | IllegalArgumentException ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+        actualizarTituloYBoton();
+    }
+
+    private void importarLista() {
+        SystemFileChooser fc = new SystemFileChooser();
+
+        fc.setDialogTitle("Selecciona el lista.json a importar");
+        fc.addChoosableFileFilter(
+                new SystemFileChooser.FileNameExtensionFilter( "Lista (*.json)", "json") );
+        if( fc.showOpenDialog( this ) != SystemFileChooser.APPROVE_OPTION ) {
+            return;
+        }
+        File archivo = fc.getSelectedFile();
+        String nombre = controller.nombreDeArchivoImportado(archivo);
+        String mensaje = "Esta lista no tiene nombre. Ponle uno (por ejemplo 2024):";
+        try {
+            if (nombre != null && controller.existeLista(nombre)) {
+                mensaje = "Ya existe una lista llamada \"" + nombre + "\". Elige otro nombre:";
+                nombre = null;
+            }
+        } catch (IllegalArgumentException ex) {
+            nombre = null;   // el nombre del archivo no sirve como nombre de lista: se pide uno
+        }
+        while (true) {
+            if (nombre == null) {
+                nombre = JOptionPane.showInputDialog(this, mensaje, "Importar lista", JOptionPane.PLAIN_MESSAGE);
+                if (nombre == null) {
+                    return;   // cancelado
+                }
+            }
+            try {
+                String resumen = controller.importarLista(archivo, nombre);
+                txtBuscar.setText("");
+                actualizarTituloYBoton();
+                JOptionPane.showMessageDialog(this, "Lista \"" + nombre.trim() + "\" creada.\n" + resumen,
+                        "Importacion terminada", JOptionPane.INFORMATION_MESSAGE);
+                return;
+            } catch (IllegalArgumentException ex) {
+                // Nombre invalido o repetido: se vuelve a pedir
+                mensaje = ex.getMessage() + "\nElige otro nombre:";
+                nombre = null;
+            } catch (IOException ex) {
+                JOptionPane.showMessageDialog(this, "No se pudo importar: " + ex.getMessage(),
+                        "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+        }
     }
 
     private void editarSeleccionado() {
@@ -366,25 +480,63 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         if (juego == null) {
             return;
         }
-        controller.eliminarJuego(juego);
+        JOptionPane opcion = new JOptionPane(
+                "¿Estás seguro de que deseas eliminar \""
+                        + juego.getName() + "\"?\nEsta acción no se puede deshacer.",
+                JOptionPane.WARNING_MESSAGE,
+                JOptionPane.YES_NO_OPTION,
+                null,
+                new String[]{"Sí", "No"},
+                "No"
+        );
+        opcion.setBackground(PANEL);
+        opcion.setForeground(TEXTO);
+        JDialog dialogo = opcion.createDialog(this, "Confirmar eliminación");
+        dialogo.getContentPane().setBackground(PANEL);
+        dialogo.setVisible(true);
+        Object respuesta = opcion.getValue();
+        if ("Sí".equals(respuesta)) {
+            controller.eliminarJuego(juego);
+        }
+        dialogo.dispose();
     }
 
+    /** Guarda antes de salir; si falla, el usuario decide si cierra igual (perdiendo cambios) o no. */
     private void formWindowClosing() {
         try {
             controller.guardarDatosLista();
         } catch (IOException ex) {
-            Logger.getLogger(VistaMenuInicio.class.getName()).log(Level.SEVERE, null, ex);
+            int opcion = JOptionPane.showOptionDialog(this,
+                    "No se pudo guardar la lista: " + ex.getMessage()
+                            + "\nSi cierras ahora se perderan los cambios sin guardar.",
+                    "Error al guardar", JOptionPane.YES_NO_OPTION, JOptionPane.ERROR_MESSAGE, null,
+                    new String[]{"Cerrar sin guardar", "Volver"}, "Volver");
+            if (opcion != 0) {
+                return;
+            }
         }
+        dispose();
+        System.exit(0);
     }
 
     // =====================================================================
     //  Datos / VistaLista
     // =====================================================================
     @Override
+    public void mostrarError(String titulo, String mensaje) {
+        JOptionPane.showMessageDialog(this, mensaje, titulo, JOptionPane.ERROR_MESSAGE);
+    }
+
+    @Override
     public void actualizarLista(ArrayList<Juego> juegos) {
         todos.clear();
         todos.addAll(juegos);
         aplicarFiltro();
+        // La tier list solo se reconstruye si esta a la vista; si no, al volver a ella
+        panelTierList.marcarDesactualizada();
+        if (pestanaTierList.isActiva()) {
+            panelTierList.alMostrar();
+        }
     }
 
     private void aplicarFiltro() {
@@ -419,14 +571,15 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         pildoraTier.setText(j.getTier().getNombre());
         pildoraTier.revalidate();
         txtRank.setText(String.valueOf(controller.getGameRank(j)));
-        portada.setImagen(cargarImagen(String.valueOf(j.getImage())));
+        BufferedImage img = cargarImagen(j.getRutaImagenAbsoluta());
+        portada.setImagen(img != null ? img : PortadaPlaceholder.generar(j.getName(), 240, 320, 0));
     }
 
     // =====================================================================
-    //  Imagenes (ImageIO: soporta WebP si agregas el plugin)
+    //  Imagenes (ImageIO; WebP via el plugin TwelveMonkeys en lib/CopyLibs)
     // =====================================================================
     private BufferedImage cargarImagen(String ruta) {
-        if (ruta == null || ruta.equals("null")) {
+        if (ruta == null) {
             return null;
         }
         if (imagenes.containsKey(ruta)) {
@@ -443,302 +596,19 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
     }
 
     private ImageIcon miniatura(Juego j) {
-        String ruta = String.valueOf(j.getImage());
-        ImageIcon icono = miniaturas.get(ruta);
+        String ruta = j.getRutaImagenAbsoluta();
+        // Sin imagen la clave es el nombre: cada juego tiene su propio placeholder
+        String clave = ruta != null ? ruta : "sin-imagen:" + j.getName();
+        ImageIcon icono = miniaturas.get(clave);
         if (icono == null) {
             BufferedImage img = cargarImagen(ruta);
-            BufferedImage thumb;
-            if (img != null) {
-                thumb = recortarRelleno(img, 84, 108, 14);
-            } else {
-                thumb = new BufferedImage(84, 108, BufferedImage.TYPE_INT_ARGB);
-                Graphics2D g = thumb.createGraphics();
-                g.setColor(PANEL_SECUNDARIO);
-                g.fill(new RoundRectangle2D.Float(0, 0, 84, 108, 14, 14));
-                g.dispose();
-            }
+            BufferedImage thumb = img != null
+                    ? recortarRelleno(img, 84, 108, 14)
+                    : PortadaPlaceholder.generar(j.getName(), 84, 108, 14);
             icono = new ImageIcon(thumb);
-            miniaturas.put(ruta, icono);
+            miniaturas.put(clave, icono);
         }
         return icono;
-    }
-
-    /** Escala con reducciones sucesivas a la mitad (mejor calidad que una sola pasada). */
-    private static BufferedImage escalar(BufferedImage src, int w, int h) {
-        BufferedImage actual = src;
-        int cw = src.getWidth();
-        int ch = src.getHeight();
-        while (cw / 2 >= w && ch / 2 >= h) {
-            cw /= 2;
-            ch /= 2;
-            actual = dibujarEscalada(actual, cw, ch);
-        }
-        return dibujarEscalada(actual, w, h);
-    }
-
-    private static BufferedImage dibujarEscalada(BufferedImage src, int w, int h) {
-        BufferedImage dst = new BufferedImage(Math.max(1, w), Math.max(1, h), BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = dst.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        g.drawImage(src, 0, 0, dst.getWidth(), dst.getHeight(), null);
-        g.dispose();
-        return dst;
-    }
-
-    /** Desenfoque gaussiano aproximado: varias pasadas de desenfoque de caja (horizontal + vertical). */
-    private static BufferedImage desenfocar(BufferedImage src, int radio, int pasadas) {
-        int w = src.getWidth();
-        int h = src.getHeight();
-        int[] a = src.getRGB(0, 0, w, h, null, 0, w);
-        int[] b = new int[a.length];
-        for (int i = 0; i < pasadas; i++) {
-            caja(a, b, w, h, radio, true);
-            caja(b, a, w, h, radio, false);
-        }
-        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-        out.setRGB(0, 0, w, h, a, 0, w);
-        return out;
-    }
-
-    private static void caja(int[] in, int[] out, int w, int h, int r, boolean horizontal) {
-        int largo = horizontal ? w : h;
-        int lineas = horizontal ? h : w;
-        int n = 2 * r + 1;
-        for (int l = 0; l < lineas; l++) {
-            for (int i = 0; i < largo; i++) {
-                int sr = 0, sg = 0, sb = 0;
-                for (int k = -r; k <= r; k++) {
-                    int j = Math.min(largo - 1, Math.max(0, i + k));
-                    int p = horizontal ? in[l * w + j] : in[j * w + l];
-                    sr += (p >> 16) & 255;
-                    sg += (p >> 8) & 255;
-                    sb += p & 255;
-                }
-                int idx = horizontal ? l * w + i : i * w + l;
-                out[idx] = 0xFF000000 | ((sr / n) << 16) | ((sg / n) << 8) | (sb / n);
-            }
-        }
-    }
-
-    /** Llena w x h recortando el centro, con esquinas redondeadas. */
-    private static BufferedImage recortarRelleno(BufferedImage src, int w, int h, int arco) {
-        double s = Math.max((double) w / src.getWidth(), (double) h / src.getHeight());
-        int sw = Math.max(w, (int) Math.ceil(src.getWidth() * s));
-        int sh = Math.max(h, (int) Math.ceil(src.getHeight() * s));
-        BufferedImage grande = escalar(src, sw, sh);
-
-        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = out.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setClip(new RoundRectangle2D.Float(0, 0, w, h, arco, arco));
-        g.drawImage(grande, (w - sw) / 2, (h - sh) / 2, null);
-        g.dispose();
-        return out;
-    }
-
-    // =====================================================================
-    //  Componentes personalizados
-    // =====================================================================
-
-    /** Panel con fondo redondeado y borde. */
-    private static class TarjetaPanel extends JPanel {
-        private final Color fondo;
-        private final Color borde;
-
-        TarjetaPanel(Color fondo, Color borde) {
-            this.fondo = fondo;
-            this.borde = borde;
-            setOpaque(false);
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setColor(fondo);
-            g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 22, 22);
-            g2.setColor(borde);
-            g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 22, 22);
-            g2.dispose();
-            super.paintComponent(g);
-        }
-    }
-
-    /** Portada con fondo desenfocado y la imagen nitida centrada. */
-    private static class PortadaPanel extends JPanel {
-        private BufferedImage img;
-        private BufferedImage borrosa;
-        private BufferedImage ajustada;
-        private int ajustadaW = -1;
-        private int ajustadaH = -1;
-
-        PortadaPanel() {
-            setOpaque(false);
-            setPreferredSize(new Dimension(300, 260));
-        }
-
-        void setImagen(BufferedImage nueva) {
-            img = nueva;
-            ajustada = null;
-            ajustadaW = ajustadaH = -1;
-            borrosa = null;
-            if (nueva != null) {
-                int w = Math.min(96, nueva.getWidth());
-                int h = Math.max(1, w * nueva.getHeight() / nueva.getWidth());
-                borrosa = desenfocar(escalar(nueva, w, h), 6, 3);
-            }
-            repaint();
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-
-            int pw = getWidth();
-            int ph = getHeight();
-            RoundRectangle2D forma = new RoundRectangle2D.Float(1, 1, pw - 3, ph - 3, 20, 20);
-
-            g2.setClip(forma);
-            g2.setColor(PANEL_SECUNDARIO);
-            g2.fillRect(0, 0, pw, ph);
-
-            if (img != null && borrosa != null) {
-                // Fondo desenfocado: la miniatura ampliada para cubrir todo el panel
-                double s = Math.max((double) pw / borrosa.getWidth(), (double) ph / borrosa.getHeight());
-                int bw = (int) Math.ceil(borrosa.getWidth() * s);
-                int bh = (int) Math.ceil(borrosa.getHeight() * s);
-                g2.drawImage(borrosa, (pw - bw) / 2, (ph - bh) / 2, bw, bh, null);
-                g2.setColor(new Color(10, 12, 24, 130));
-                g2.fillRect(0, 0, pw, ph);
-
-                // Imagen nitida ajustada (sin recortar)
-                double f = Math.min((double) pw / img.getWidth(), (double) ph / img.getHeight());
-                int w = Math.max(1, (int) (img.getWidth() * f));
-                int h = Math.max(1, (int) (img.getHeight() * f));
-                if (ajustada == null || w != ajustadaW || h != ajustadaH) {
-                    ajustada = escalar(img, w, h);
-                    ajustadaW = w;
-                    ajustadaH = h;
-                }
-                g2.drawImage(ajustada, (pw - w) / 2, (ph - h) / 2, null);
-            }
-
-            g2.setClip(null);
-            g2.setColor(ACENTO);
-            g2.setStroke(new BasicStroke(1.5f));
-            g2.draw(forma);
-            g2.dispose();
-        }
-    }
-
-    /** Etiqueta con forma de pildora (tier). */
-    private static class PildoraLabel extends JLabel {
-        PildoraLabel(String texto) {
-            super(texto);
-            setOpaque(false);
-            setFont(new Font(FUENTE, Font.PLAIN, 18));
-            setForeground(TEXTO);
-            setBorder(new EmptyBorder(4, 18, 4, 18));
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setColor(SELECCION);
-            g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, getHeight(), getHeight());
-            g2.setColor(ACENTO);
-            g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, getHeight(), getHeight());
-            g2.dispose();
-            super.paintComponent(g);
-        }
-    }
-
-    /** Boton con esquinas redondeadas, hover e icono. */
-    private static class BotonRedondo extends JButton {
-        private final Color base;
-        private final Color hover;
-        private final Color borde;
-
-        BotonRedondo(String texto, Glifo glifo, Color base, Color hover, Color borde) {
-            super(texto);
-            this.base = base;
-            this.hover = hover;
-            this.borde = borde;
-            setIcon(new GlyphIcon(glifo, 20, null));
-            setIconTextGap(12);
-            setFont(new Font(FUENTE, Font.PLAIN, 18));
-            setForeground(TEXTO);
-            setOpaque(false);
-            setContentAreaFilled(false);
-            setBorderPainted(false);
-            setFocusPainted(false);
-            setRolloverEnabled(true);
-            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            setPreferredSize(new Dimension(100, 48));
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            Color fondo = getModel().isPressed() ? hover.darker()
-                    : getModel().isRollover() ? hover : base;
-            g2.setColor(fondo);
-            g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
-            if (borde != null) {
-                g2.setColor(borde);
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
-            }
-            g2.dispose();
-            super.paintComponent(g);
-        }
-    }
-
-    /** Pestana superior con subrayado de acento. */
-    private static class BotonPestana extends JButton {
-        private final boolean activa;
-
-        BotonPestana(String texto, Glifo glifo, boolean activa) {
-            super(texto);
-            this.activa = activa;
-            setIcon(new GlyphIcon(glifo, 22, null));
-            setIconTextGap(12);
-            setFont(new Font(FUENTE, Font.PLAIN, 19));
-            setForeground(activa ? TEXTO : TEXTO_SECUNDARIO);
-            setOpaque(false);
-            setContentAreaFilled(false);
-            setBorderPainted(false);
-            setFocusPainted(false);
-            setBorder(new EmptyBorder(0, 26, 0, 26));
-            setPreferredSize(new Dimension(getPreferredSize().width + 20, 58));
-            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseEntered(MouseEvent e) {
-                    setForeground(TEXTO);
-                }
-
-                @Override
-                public void mouseExited(MouseEvent e) {
-                    setForeground(BotonPestana.this.activa ? TEXTO : TEXTO_SECUNDARIO);
-                }
-            });
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            if (activa) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(ACENTO);
-                g2.fillRoundRect(12, getHeight() - 4, getWidth() - 24, 4, 4, 4);
-                g2.dispose();
-            }
-            super.paintComponent(g);
-        }
     }
 
     /** Fila de la lista: miniatura + nombre. */
@@ -782,111 +652,4 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         }
     }
 
-    // =====================================================================
-    //  Iconos dibujados con Java2D (sin archivos externos)
-    // =====================================================================
-    private enum Glifo { MAS, LAPIZ, BASURA, LUPA, BIBLIOTECA, COPA, IMPORTAR }
-
-    private static class GlyphIcon implements Icon {
-        private final Glifo glifo;
-        private final int size;
-        private final Color color;
-
-        /** color == null: usa el foreground del componente. */
-        GlyphIcon(Glifo glifo, int size, Color color) {
-            this.glifo = glifo;
-            this.size = size;
-            this.color = color;
-        }
-
-        @Override
-        public void paintIcon(Component c, Graphics g, int x, int y) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-            g2.setColor(color != null ? color : c.getForeground());
-            g2.translate(x, y);
-            float s = size;
-            g2.setStroke(new BasicStroke(s * 0.11f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-
-            switch (glifo) {
-                case MAS: {
-                    g2.draw(new Line2D.Float(s * 0.5f, s * 0.15f, s * 0.5f, s * 0.85f));
-                    g2.draw(new Line2D.Float(s * 0.15f, s * 0.5f, s * 0.85f, s * 0.5f));
-                    break;
-                }
-                case LAPIZ: {
-                    g2.setStroke(new BasicStroke(s * 0.2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
-                    g2.draw(new Line2D.Float(s * 0.32f, s * 0.68f, s * 0.78f, s * 0.22f));
-                    Path2D punta = new Path2D.Float();
-                    punta.moveTo(s * 0.12f, s * 0.88f);
-                    punta.lineTo(s * 0.2f, s * 0.6f);
-                    punta.lineTo(s * 0.4f, s * 0.8f);
-                    punta.closePath();
-                    g2.fill(punta);
-                    break;
-                }
-                case BASURA: {
-                    g2.draw(new Line2D.Float(s * 0.15f, s * 0.25f, s * 0.85f, s * 0.25f));
-                    Path2D asa = new Path2D.Float();
-                    asa.moveTo(s * 0.38f, s * 0.25f);
-                    asa.lineTo(s * 0.38f, s * 0.12f);
-                    asa.lineTo(s * 0.62f, s * 0.12f);
-                    asa.lineTo(s * 0.62f, s * 0.25f);
-                    g2.draw(asa);
-                    g2.fill(new RoundRectangle2D.Float(s * 0.22f, s * 0.33f, s * 0.56f, s * 0.55f, 3, 3));
-                    break;
-                }
-                case LUPA: {
-                    g2.draw(new Ellipse2D.Float(s * 0.12f, s * 0.12f, s * 0.5f, s * 0.5f));
-                    g2.draw(new Line2D.Float(s * 0.56f, s * 0.56f, s * 0.88f, s * 0.88f));
-                    break;
-                }
-                case BIBLIOTECA: {
-                    g2.fill(new RoundRectangle2D.Float(s * 0.10f, s * 0.15f, s * 0.20f, s * 0.70f, 2, 2));
-                    g2.fill(new RoundRectangle2D.Float(s * 0.38f, s * 0.15f, s * 0.20f, s * 0.70f, 2, 2));
-                    g2.fill(new RoundRectangle2D.Float(s * 0.66f, s * 0.22f, s * 0.20f, s * 0.63f, 2, 2));
-                    break;
-                }
-                case COPA: {
-                    Path2D copa = new Path2D.Float();
-                    copa.moveTo(s * 0.22f, s * 0.12f);
-                    copa.lineTo(s * 0.78f, s * 0.12f);
-                    copa.lineTo(s * 0.66f, s * 0.56f);
-                    copa.lineTo(s * 0.34f, s * 0.56f);
-                    copa.closePath();
-                    g2.fill(copa);
-                    g2.fill(new RoundRectangle2D.Float(s * 0.44f, s * 0.56f, s * 0.12f, s * 0.2f, 2, 2));
-                    g2.fill(new RoundRectangle2D.Float(s * 0.28f, s * 0.76f, s * 0.44f, s * 0.12f, 3, 3));
-                    g2.setStroke(new BasicStroke(s * 0.08f));
-                    g2.draw(new Ellipse2D.Float(s * 0.04f, s * 0.18f, s * 0.2f, s * 0.24f));
-                    g2.draw(new Ellipse2D.Float(s * 0.76f, s * 0.18f, s * 0.2f, s * 0.24f));
-                    break;
-                }
-                case IMPORTAR: {
-                    g2.draw(new Line2D.Float(s * 0.5f, s * 0.1f, s * 0.5f, s * 0.62f));
-                    Path2D flecha = new Path2D.Float();
-                    flecha.moveTo(s * 0.28f, s * 0.42f);
-                    flecha.lineTo(s * 0.5f, s * 0.64f);
-                    flecha.lineTo(s * 0.72f, s * 0.42f);
-                    g2.draw(flecha);
-                    g2.draw(new Line2D.Float(s * 0.15f, s * 0.88f, s * 0.85f, s * 0.88f));
-                    break;
-                }
-                default:
-                    break;
-            }
-            g2.dispose();
-        }
-
-        @Override
-        public int getIconWidth() {
-            return size;
-        }
-
-        @Override
-        public int getIconHeight() {
-            return size;
-        }
-    }
 }

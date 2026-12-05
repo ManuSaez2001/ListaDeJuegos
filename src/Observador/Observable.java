@@ -12,7 +12,7 @@ import java.util.ArrayList;
  */
 public class Observable {
     
-    private ArrayList<Observador> observadores = new ArrayList();
+    private ArrayList<Observador> observadores = new ArrayList<>();
     
     public void agregarObservador(Observador obs){
         if(!observadores.contains(obs)){
@@ -23,7 +23,7 @@ public class Observable {
         observadores.remove(obs);
     }
     public void avisar(Object evento){
-        ArrayList<Observador> copia = new ArrayList(observadores);
+        ArrayList<Observador> copia = new ArrayList<>(observadores);
         for(Observador obs:copia){
             obs.actualizar(evento, this);
         }

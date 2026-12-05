@@ -14,5 +14,8 @@ import java.util.ArrayList;
 public interface VistaLista {
 
     public void actualizarLista(ArrayList<Juego> juegos);
-    
+
+    /** Error que el usuario tiene que ver (por ejemplo, no se pudo guardar la lista). */
+    public void mostrarError(String titulo, String mensaje);
+
 }

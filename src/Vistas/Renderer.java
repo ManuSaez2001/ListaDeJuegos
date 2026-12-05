@@ -23,8 +23,8 @@ public class Renderer extends DefaultListCellRenderer implements ListCellRendere
     public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus){
         Juego juego = (Juego) value;
         setText(juego.getName());
-        ImageIcon scaledIcon = scaleImageIcon(new ImageIcon(juego.getImage()), 100, 100);
-        setIcon(scaledIcon);
+        Image imagen = PortadaPlaceholder.imagenOPlaceholder(juego.getRutaImagenAbsoluta(), juego.getName(), 75, 100);
+        setIcon(scaleImageIcon(new ImageIcon(imagen), 100, 100));
         switch(juego.getTier()){
             case Tier.LIFECHANGER :
                 setBackground(new Color(255,127,127));

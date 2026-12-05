@@ -1,79 +1,31 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package Controladores;
 
 import Modelo.Juego;
 import Modelo.Sistema;
-import Vistas.VistaTierListInicio;
+import Modelo.Tier;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
-/**
- *
- * @author Nico
- */
-public class TierListController{
-    
-    VistaTierListInicio vista;
-    Sistema sistema;
-    public TierListController(VistaTierListInicio vst){
-        vista = vst;
-        try {
-            sistema = Sistema.getInstancia();
-        } catch (IOException ex) {
-            Logger.getLogger(TierListController.class.getName()).log(Level.SEVERE, null, ex);
-        }
+/** Datos para la pestana Tier List: los juegos de cada tier, en orden de ranking. */
+public class TierListController {
+
+    private final Sistema sistema;
+
+    public TierListController() throws IOException {
+        sistema = Sistema.getInstancia();
     }
 
-    public ArrayList<Juego> getLifeChanger() {
-        try {
-            return sistema.getLista().getLifeChanger();
-        } catch (IOException ex) {
-            Logger.getLogger(TierListController.class.getName()).log(Level.SEVERE, null, ex);
-            return null;
-        }
+    /** Nombre de la lista abierta (cabecera de la imagen exportada). */
+    public String getNombreLista() {
+        return sistema.getNombreListaActual();
     }
 
-    public ArrayList<Juego> getS() {
-        try {
-            return sistema.getLista().getS();
-        } catch (IOException ex) {
-            Logger.getLogger(TierListController.class.getName()).log(Level.SEVERE, null, ex);
-            return null;
-        }
+    public ArrayList<Juego> getJuegos(Tier tier) throws IOException {
+        return sistema.getLista().getLista(tier);
     }
 
-    public ArrayList<Juego> getA() {
-        try {
-            return sistema.getLista().getA();
-        } catch (IOException ex) {
-            Logger.getLogger(TierListController.class.getName()).log(Level.SEVERE, null, ex);
-            return null;
-        }
+    /** Drag and drop: deja 'juego' en 'tier' en la posicion 'indice' (0 = primero) y guarda. */
+    public void moverJuego(Juego juego, Tier tier, int indice) throws IOException {
+        sistema.moverJuego(juego, tier, indice);
     }
-
-    public ArrayList<Juego> getB() {
-        try {
-            return sistema.getLista().getB();
-        } catch (IOException ex) {
-            Logger.getLogger(TierListController.class.getName()).log(Level.SEVERE, null, ex);
-            return null;
-        }
-    }
-
-    public ArrayList<Juego> getC() {
-        try {
-            return sistema.getLista().getC();
-        } catch (IOException ex) {
-            Logger.getLogger(TierListController.class.getName()).log(Level.SEVERE, null, ex);
-            return null;
-        }
-    }
-    
-    
-    
 }
