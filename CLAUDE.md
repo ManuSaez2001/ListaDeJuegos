@@ -17,7 +17,7 @@ App de escritorio para gestionar listas/tier lists de videojuegos.
   - `Observador/` — `Observable`/`Observador` propios.
   - `DTO/`, `Json/` — serialización con Gson. `Exceptions/` — excepciones de dominio (`FormatException`).
   - Entrada: `listadejuegos.ListaDeJuegos`.
-- **Datos en tiempo de ejecución** (raíz del proyecto = `user.dir`): `<nombre>_listfile.json` por lista, `lista.json` (formato antiguo, solo para migrar), `imgs/` (portadas copiadas). Son datos del usuario: no los borres ni reescribas fuera del flujo normal de la app.
+- **Datos en tiempo de ejecución** (carpeta de `Modelo/DirectorioDatos`, única fuente de esa ruta): `<nombre>_listfile.json` por lista (+ `.bak` del guardado anterior), `lista.json` (formato antiguo, solo para migrar), `imgs/` (portadas copiadas). Desde el IDE es `user.dir` (raíz del proyecto); empaquetada, la carpeta del `.exe` (nunca `%APPDATA%`); `-Dlistadejuegos.datos=<carpeta>` la fuerza. Son datos del usuario: no los borres ni reescribas fuera del flujo normal de la app.
 - **IDE:** el usuario compila y ejecuta desde IntelliJ. `build.xml`/`nbproject` son legado de NetBeans; no hay Ant en el PATH.
 
 ### Comandos
@@ -29,6 +29,12 @@ Ejecutar la app (solo si el usuario lo pide o hace falta para comprobar algo vis
 ```bash
 java -cp "out/verify;lib/CopyLibs/*;resources" listadejuegos.ListaDeJuegos
 ```
+Empaquetar como carpeta portable con `.exe` y Java incluido (jpackage app-image → `dist/ListaDeJuegos/`; al reempaquetar solo reemplaza `ListaDeJuegos.exe`, `app/` y `runtime/`, conserva los datos):
+```powershell
+.\scripts\empaquetar.ps1 -Version 1.0.0
+```
+Si se añade una librería o un módulo usado por reflexión, revisa la lista de módulos extra del script (p. ej. `jdk.unsupported`, que Gson necesita para leer las listas).
+
 No hay tests automatizados ni linter configurados.
 
 ## 3. Estándares de código
