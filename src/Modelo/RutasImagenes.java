@@ -14,7 +14,7 @@ import java.util.Locale;
  */
 public final class RutasImagenes {
 
-    static final Path RAIZ = Paths.get(System.getProperty("user.dir"));
+    static final Path RAIZ = DirectorioDatos.raiz();
     static final String CARPETA = "imgs";
     /** Formatos de portada aceptados (webp gracias al plugin TwelveMonkeys de ImageIO). */
     public static final List<String> EXTENSIONES = List.of("jpg", "jpeg", "png", "webp");

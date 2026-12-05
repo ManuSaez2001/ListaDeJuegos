@@ -14,7 +14,6 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -28,8 +27,8 @@ public class Sistema {
     private static Sistema instancia;
     private Lista lista;
 
-    // Carpeta raiz de la app: aqui viven las listas (<nombre>_listfile.json) y la carpeta imgs.
-    private static final Path RAIZ = Paths.get(System.getProperty("user.dir"));
+    // Carpeta de datos: aqui viven las listas (<nombre>_listfile.json) y la carpeta imgs.
+    private static final Path RAIZ = DirectorioDatos.raiz();
     // El archivo del formato anterior (una sola lista). Solo se usa para migrarlo.
     private final Path rutaVieja = RAIZ.resolve("lista.json");
     private final RepositorioListas repositorio = new RepositorioListas(RAIZ);
@@ -39,6 +38,7 @@ public class Sistema {
 
     private Sistema() throws IOException{
         lista = new Lista();
+        DirectorioDatos.verificarEscritura();
         crearCarpetaImagenes();
         String inicial = repositorio.listaInicial();
         if(inicial != null){

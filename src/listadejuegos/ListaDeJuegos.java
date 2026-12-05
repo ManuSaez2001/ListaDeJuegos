@@ -40,14 +40,17 @@ public class ListaDeJuegos {
         UIManager.put("TitlePane.inactiveForeground", TEXTO);
         UIManager.put("TitlePane.font", new Font("SansSerif", Font.BOLD, 12));
         UIManager.put("TitlePane.iconSize", new Dimension(35, 30));
-        try {
-            new VistaMenuInicio().setVisible(true);
-        } catch (IOException e) {
-            // Sin ventana principal no hay app: se informa y se sale
-            Logger.getLogger(ListaDeJuegos.class.getName()).log(Level.SEVERE, "No se pudo iniciar", e);
-            JOptionPane.showMessageDialog(null, "No se pudo iniciar la aplicacion:\n" + e.getMessage(),
-                    "Lista de videojuegos", JOptionPane.ERROR_MESSAGE);
-            System.exit(1);
-        }
+        // Swing solo desde el EDT
+        SwingUtilities.invokeLater(() -> {
+            try {
+                new VistaMenuInicio().setVisible(true);
+            } catch (IOException e) {
+                // Sin ventana principal no hay app: se informa y se sale
+                Logger.getLogger(ListaDeJuegos.class.getName()).log(Level.SEVERE, "No se pudo iniciar", e);
+                JOptionPane.showMessageDialog(null, "No se pudo iniciar la aplicacion:\n" + e.getMessage(),
+                        "Lista de videojuegos", JOptionPane.ERROR_MESSAGE);
+                System.exit(1);
+            }
+        });
     }
 }

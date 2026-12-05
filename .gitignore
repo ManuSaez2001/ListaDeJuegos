@@ -67,8 +67,13 @@ hs_err_pid*
 Thumbs.db
 desktop.ini
 
-# ---------- App data (uncomment if your saved list/tier data should not be committed) ----------
-.dat
-.json
+# ---------- Datos del usuario (listas y portadas: nunca se versionan) ----------
+*_listfile.json
+lista.json
+imgs/
+*.dat
 data/
 imagenes/
+
+# ---------- Claude Code (instrucciones locales, no se versionan) ----------
+CLAUDE.md

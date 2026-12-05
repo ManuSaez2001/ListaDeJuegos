@@ -83,11 +83,11 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
     private static final String PESTANA_TIER_LIST = "tierlist";
 
     public VistaMenuInicio() throws IOException {
-        ImageIcon icono = new ImageIcon(
-                getClass().getResource("/images/icon.png")
-
-        );
-        setIconImage(icono.getImage());
+        // Ruta en minusculas como el archivo: dentro del .jar los recursos distinguen mayusculas
+        java.net.URL icono = getClass().getResource("/images/icon.png");
+        if (icono != null) {
+            setIconImage(new ImageIcon(icono).getImage());
+        }
         construirUI();
         controller = new ListaController(this);
         actualizarTituloYBoton();
