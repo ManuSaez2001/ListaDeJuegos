@@ -52,6 +52,11 @@ Los valores viven en `Vistas/Tema.java` y los componentes en `Vistas/` (no redef
 - Botón principal `ACENTO` a la izquierda, secundarios a la derecha (en el FTUE: Crear lista / Importar / Salir). Enter acepta, Esc cancela.
 - No usar `JOptionPane.showInputDialog` para pedir datos.
 
+## Soltar archivos (`SoltarArchivos`)
+- Ventanas que aceptan archivos arrastrados desde el Explorador: `SoltarArchivos.instalar(rootPane, mensaje, accion)`. Mientras se arrastra, el glass pane muestra un velo `FONDO` translúcido, borde punteado `ACENTO` (arco 22, margen 14) y el icono `IMPORTAR` con el mensaje bold 22 centrado.
+- Registrar/Editar juego: una imagen (`RutasImagenes.EXTENSIONES`) pasa a ser la portada; otro archivo muestra el error en el formulario. También se pega con Ctrl+V (archivo copiado en el Explorador o "Copiar imagen" del navegador), incluso con el foco en un campo de texto: si el portapapeles tiene imagen gana la imagen, si solo tiene texto se pega el texto. La imagen pegada se muestra como "Imagen pegada del portapapeles".
+- Vista de lista: un `.json` que sea una lista pide confirmación ("Importar" / "Cancelar") y sigue el flujo de importar; varios archivos, otra extensión o un JSON que no es una lista muestran un error.
+
 ## Tier List (`PanelTierList`)
 - Dentro de una `TarjetaPanel` como las de la Biblioteca. Filas con fondo `26,26,23` y etiqueta del color de su tier (excepción deliberada a la paleta), texto negro bold 20, ancho 150, nombres largos en dos líneas.
 - Portadas de 110 px de alto en `PanelPortadas` (flujo con saltos de línea; la altura se ajusta al ancho de la ventana).

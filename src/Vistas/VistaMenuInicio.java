@@ -35,6 +35,8 @@ import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -90,6 +92,8 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
             setIconImage(new ImageIcon(icono).getImage());
         }
         construirUI();
+        // Arrastrar un .json a la ventana ofrece importarlo como lista
+        SoltarArchivos.instalar(getRootPane(), "Suelta el archivo para importar la lista", this::alSoltarArchivos);
         controller = new ListaController(this);
         actualizarTituloYBoton();
     }
@@ -494,7 +498,52 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         if( fc.showOpenDialog( this ) != SystemFileChooser.APPROVE_OPTION ) {
             return;
         }
-        File archivo = fc.getSelectedFile();
+        importarArchivo(fc.getSelectedFile());
+    }
+
+    /**
+     * Archivos arrastrados a la ventana: si es un archivo de lista se pregunta si importarlo;
+     * cualquier otra cosa (varios archivos, otra extension, un JSON que no es una lista) da error.
+     */
+    private void alSoltarArchivos(List<File> archivos) {
+        if (archivos.size() != 1) {
+            mostrarError("Importar lista", "Arrastra un solo archivo de lista (.json).");
+            return;
+        }
+        File archivo = archivos.get(0);
+        if (!archivo.isFile() || !archivo.getName().toLowerCase(Locale.ROOT).endsWith(".json")) {
+            mostrarError("Importar lista", "\"" + archivo.getName() + "\" no es un archivo de lista (.json).");
+            return;
+        }
+        try {
+            controller.validarArchivoDeLista(archivo);
+        } catch (IOException ex) {
+            mostrarError("Importar lista", "\"" + archivo.getName() + "\" no es un archivo de lista valido.\n" + ex.getMessage());
+            return;
+        }
+        JOptionPane opcion = new JOptionPane(
+                "¿Quieres importar el archivo de lista \"" + archivo.getName() + "\"?"
+                        + "\nSe creará una lista nueva; el archivo original no se modifica.",
+                JOptionPane.QUESTION_MESSAGE,
+                JOptionPane.YES_NO_OPTION,
+                null,
+                new String[]{"Importar", "Cancelar"},
+                "Importar"
+        );
+        opcion.setBackground(PANEL);
+        opcion.setForeground(TEXTO);
+        JDialog dialogo = opcion.createDialog(this, "Importar lista");
+        dialogo.getContentPane().setBackground(PANEL);
+        dialogo.setVisible(true);
+        Object respuesta = opcion.getValue();
+        dialogo.dispose();
+        if ("Importar".equals(respuesta)) {
+            importarArchivo(archivo);
+        }
+    }
+
+    /** Importa 'archivo' como lista nueva, pidiendo nombre si no trae uno valido y libre. */
+    private void importarArchivo(File archivo) {
         String sugerido = controller.nombreDeArchivoImportado(archivo);
         String descripcion = "Esta lista no tiene nombre. Ponle uno para crearla.";
         try {

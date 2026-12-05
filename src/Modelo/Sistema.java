@@ -430,6 +430,11 @@ public class Sistema {
      * actual (sin rank, imagenes copiadas a imgs con ruta relativa) y la abre.
      * El archivo de origen no se modifica.
      */
+    /** Comprueba que 'file' sea un archivo de lista sin importar nada (IOException con el motivo si no). */
+    public void validarArchivoDeLista(File file) throws IOException {
+        ImportadorListas.leer(file);
+    }
+
     public String importarLista(File file, String nombre) throws IOException {
         // Se lee antes de crear nada: si el archivo esta danado no queda una lista vacia
         ListaDTO dto = ImportadorListas.leer(file);

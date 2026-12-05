@@ -3,7 +3,9 @@ package Modelo;
 // Ajusta el package / import de ListaDTO segun donde lo tengas.
 import DTO.ListaDTO;
 import com.google.gson.Gson;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import java.io.File;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -63,13 +65,24 @@ public final class ImportadorListas {
         }
     }
 
-    /** Lee y valida el JSON de origen sin tocar nada. */
+    /** Claves de un archivo de lista (formato actual y anterior); un JSON sin ninguna no es una lista. */
+    private static final List<String> CLAVES_DE_LISTA = List.of(
+            "juegos", "rankLifeChanger", "rankS", "rankA", "rankB", "rankC");
+
+    /**
+     * Lee y valida el JSON de origen sin tocar nada. IOException con un mensaje para el
+     * usuario si no es JSON o si es JSON pero no un archivo de lista (por ejemplo otro .json).
+     */
     static ListaDTO leer(File jsonOrigen) throws IOException {
         ListaDTO dto;
         try {
-            dto = new Gson().fromJson(leerTexto(jsonOrigen), ListaDTO.class);
-        } catch (JsonParseException e) {
-            throw new IOException("El archivo no tiene el formato esperado.", e);
+            JsonElement raiz = JsonParser.parseString(leerTexto(jsonOrigen));
+            if (!raiz.isJsonObject() || CLAVES_DE_LISTA.stream().noneMatch(raiz.getAsJsonObject()::has)) {
+                throw new IOException("El archivo no es una lista de juegos.");
+            }
+            dto = new Gson().fromJson(raiz, ListaDTO.class);
+        } catch (JsonParseException | IllegalStateException e) {
+            throw new IOException("El archivo no es una lista de juegos (no tiene el formato esperado).", e);
         }
         if (dto == null) {
             throw new IOException("El archivo esta vacio o no es una lista valida.");

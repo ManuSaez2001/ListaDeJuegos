@@ -166,6 +166,10 @@ public class ListaController implements Observador{
         return sistema.existeLista(nombre);
     }
 
+    public void validarArchivoDeLista(File file) throws IOException {
+        sistema.validarArchivoDeLista(file);
+    }
+
     public String importarLista(File file, String nombre) throws IOException {
         return sistema.importarLista(file, nombre);
     }

@@ -18,6 +18,9 @@ import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.imageio.ImageIO;
@@ -58,6 +61,8 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
 
     /** Ruta absoluta de la imagen elegida, o "" si el juego queda sin imagen. */
     private String rutaImagen = "";
+    /** La imagen viene del portapapeles (rutaImagen es un PNG temporal, no un archivo del usuario). */
+    private boolean imagenPegada;
 
     /**
      * @param conRanking  muestra el campo Ranking (solo al editar)
@@ -84,6 +89,7 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
     /** Muestra la imagen de 'ruta' (absoluta) o, si no hay, el placeholder del nombre. */
     protected final void setImagen(String ruta) {
         rutaImagen = ruta == null ? "" : ruta;
+        imagenPegada = false;
         actualizarPortada();
     }
 
@@ -110,6 +116,11 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
             @Override public void removeUpdate(DocumentEvent e) { alCambiarNombre(); }
             @Override public void changedUpdate(DocumentEvent e) { alCambiarNombre(); }
         });
+
+        // Tambien se puede arrastrar la portada desde el Explorador a cualquier parte del dialogo
+        // o pegarla con Ctrl+V (archivo copiado en el Explorador o "Copiar imagen" del navegador)
+        SoltarArchivos.instalar(getRootPane(), "Suelta la imagen para usarla como portada",
+                this::alSoltarArchivos, this::alPegarImagen);
 
         setSize(1000, conRanking ? 640 : 590);
         setMinimumSize(new Dimension(900, conRanking ? 600 : 560));
@@ -138,6 +149,7 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
         BotonRedondo btnElegir = new BotonRedondo("Seleccionar imagen", Glifo.IMAGEN,
                 PANEL_SECUNDARIO, HOVER_SECUNDARIO, BORDE);
         btnElegir.addActionListener(e -> elegirImagen());
+        btnElegir.setToolTipText("También puedes arrastrar una imagen al formulario o pegarla con Ctrl+V");
         btnQuitarImagen.addActionListener(e -> setImagen(""));
 
         JPanel botones = new JPanel(new BorderLayout(12, 0));
@@ -262,9 +274,48 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
         if (fc.showOpenDialog(this) != SystemFileChooser.APPROVE_OPTION) {
             return;
         }
-        File archivo = fc.getSelectedFile();
+        usarImagen(fc.getSelectedFile());
+    }
+
+    private void alSoltarArchivos(List<File> archivos) {
+        if (archivos.size() != 1) {
+            mostrarError("Arrastra una sola imagen");
+            return;
+        }
+        File archivo = archivos.get(0);
+        if (!archivo.isFile() || !RutasImagenes.esFormatoValido(archivo.getName())) {
+            mostrarError("\"" + archivo.getName() + "\" no es una imagen valida (se aceptan "
+                    + String.join(", ", RutasImagenes.EXTENSIONES) + ")");
+            return;
+        }
+        usarImagen(archivo);
+    }
+
+    /**
+     * Imagen pegada del portapapeles: se guarda en un PNG temporal para seguir el mismo camino
+     * que un archivo elegido (al guardar, Sistema la copia a imgs/<nombre del juego>.png).
+     */
+    private void alPegarImagen(BufferedImage imagen) {
+        try {
+            Path temporal = Files.createTempFile("ListaDeJuegos-portada-", ".png");
+            temporal.toFile().deleteOnExit();
+            if (!ImageIO.write(imagen, "png", temporal.toFile())) {
+                mostrarError("No se pudo usar la imagen pegada");
+                return;
+            }
+            mostrarError(" ");
+            setImagen(temporal.toString());
+            imagenPegada = true;
+            actualizarPortada();
+        } catch (IOException ex) {
+            mostrarError("No se pudo usar la imagen pegada: " + ex.getMessage());
+        }
+    }
+
+    /** Usa 'archivo' como portada si se puede leer; si no, muestra el error. */
+    private void usarImagen(File archivo) {
         if (leerImagen(archivo.getAbsolutePath()) == null) {
-            mostrarError("No se pudo leer la imagen seleccionada");
+            mostrarError("No se pudo leer la imagen " + archivo.getName());
             return;
         }
         mostrarError(" ");
@@ -285,8 +336,12 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
             img = PortadaPlaceholder.generar(nombre, 240, 320, 0);
         }
         portada.setImagen(img);
-        lblArchivo.setText(tieneImagen ? new File(rutaImagen).getName() : "Sin imagen (se usará un placeholder)");
-        lblArchivo.setToolTipText(tieneImagen ? rutaImagen : null);
+        if (!tieneImagen) {
+            lblArchivo.setText("Sin imagen (se usará un placeholder)");
+        } else {
+            lblArchivo.setText(imagenPegada ? "Imagen pegada del portapapeles" : new File(rutaImagen).getName());
+        }
+        lblArchivo.setToolTipText(tieneImagen && !imagenPegada ? rutaImagen : null);
         btnQuitarImagen.setEnabled(tieneImagen);
         btnQuitarImagen.setVisible(tieneImagen);
     }
