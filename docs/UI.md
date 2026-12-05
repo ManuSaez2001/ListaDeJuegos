@@ -1,0 +1,57 @@
+# Guía de UI — ListaDeJuegos
+
+Referencia: la vista de la lista (`VistaMenuInicio`). Toda ventana nueva o rediseñada debe seguir estas reglas.
+Los valores viven en `Vistas/Tema.java` y los componentes en `Vistas/` (no redefinir colores ni copiar componentes).
+
+## Base
+- Look & feel: FlatLaf oscuro (`FlatDarkLaf.setup()` en `main`), decoraciones nativas, barra de título en `FONDO`.
+- Las vistas se construyen en código (sin `.form` ni GUI Builder).
+- Fuente: **Segoe UI** en todo.
+
+## Paleta (`Tema`)
+| Constante | RGB | Uso |
+|---|---|---|
+| `FONDO` | 18, 20, 32 | Fondo de ventana y de campos de texto |
+| `PANEL` | 25, 28, 43 | Tarjetas y barra superior |
+| `PANEL_SECUNDARIO` | 33, 37, 55 | Botones secundarios, fondo de la portada |
+| `HOVER_SECUNDARIO` | 45, 50, 72 | Hover de botones secundarios |
+| `SELECCION` | 65, 61, 120 | Fila seleccionada, píldora |
+| `ACENTO` | 123, 97, 255 (#7B61FF) | Botón principal, borde de portada, ranking, subrayado de pestaña |
+| `TEXTO` | 235, 237, 248 | Texto principal |
+| `TEXTO_SECUNDARIO` | 160, 166, 190 | Etiquetas de campos, iconos de campos |
+| `ROJO` / `ROJO_OSCURO` / `HOVER_ROJO` | 190,55,75 / 95,32,45 / 125,40,58 | Acciones destructivas y mensajes de error |
+| `BORDE` | 48, 52, 73 | Bordes de tarjetas, campos y separadores |
+
+## Tipografía
+- Título / valor destacado: bold 26, `TEXTO`.
+- Etiqueta de fila ("Nombre:", "Tier:"…): bold 20, `TEXTO_SECUNDARIO`, ancho fijo ~170 px.
+- Valor / campo de texto: plain 18–22, `TEXTO`.
+- Botones: plain 18 (16 en la barra superior).
+- Ranking: bold 46, `ACENTO`.
+
+## Componentes
+- **TarjetaPanel**: fondo `PANEL`, borde `BORDE`, arco 22, padding 16.
+- **PortadaPanel**: fondo `PANEL_SECUNDARIO`; la imagen desenfocada cubre todo el panel con un velo `rgba(10,12,24,130)`, encima la imagen nítida ajustada sin recortar; borde `ACENTO` 1.5 px, arco 20. Sin imagen → `PortadaPlaceholder`.
+- **BotonRedondo**: arco 14, alto 48, icono `GlyphIcon` 20 px + 12 px de separación, cursor mano.
+  - Principal: fondo `ACENTO`, hover `ACENTO.brighter()`, sin borde.
+  - Secundario: `PANEL_SECUNDARIO`, hover `HOVER_SECUNDARIO`, borde `BORDE`.
+  - Peligro: `ROJO_OSCURO`, hover `HOVER_ROJO`, borde `ROJO`.
+- **Campo de texto** (`Tema.campoTexto`, o `Tema.estilizarCampo` para uno ya creado): fondo `FONDO`, texto `TEXTO`, alto 44–48, `roundRect`, contorno `BORDE`, `placeholderText` de FlatLaf, icono opcional en `TEXTO_SECUNDARIO`.
+  - Margen interior: texto a 14 px del borde (`PADDING_CAMPO`); el icono va a 12 px del borde y 10 px antes del texto. Nunca dejar texto ni iconos pegados al borde redondeado.
+- **Combo** (`Tema.combo`): mismos colores y margen que el campo (el texto se alinea con el de los campos); popup en `PANEL`, selección `ACENTO`.
+- **PildoraLabel**: fondo `SELECCION`, borde `ACENTO`, totalmente redondeada.
+- **Separador**: línea de 1 px en `BORDE`.
+- **Fila seleccionada** de lista: fondo `SELECCION` arco 14 con barra `ACENTO` de 5 px a la izquierda.
+- **Iconos**: `Glifo` + `GlyphIcon` dibujados con Java2D (sin archivos).
+- **Spinner** (carga): arco `ACENTO` girando sobre anillo `BORDE`, 56 px, centrado con un texto plain 18 `TEXTO_SECUNDARIO` debajo ("Cargando…"). Toda carga lenta (leer portadas, etc.) va en un `SwingWorker` fuera del EDT y muestra el spinner mientras tanto; los componentes Swing se crean en el EDT (`done()`).
+
+## Tier List (`PanelTierList`)
+- Dentro de una `TarjetaPanel` como las de la Biblioteca. Filas con fondo `26,26,23` y etiqueta del color de su tier (excepción deliberada a la paleta), texto negro bold 20, ancho 150, nombres largos en dos líneas.
+- Portadas de 110 px de alto en `PanelPortadas` (flujo con saltos de línea; la altura se ajusta al ancho de la ventana).
+- Barra superior: aviso temporal (plain 16, `TEXTO_SECUNDARIO`) a la izquierda y botones secundarios de 38 px "Copiar imagen" / "Guardar PNG" a la derecha. La imagen exportada (`ImagenTierList`) tiene ancho fijo de 1000 px, cabecera con el nombre de la lista y el número de juegos, y todas las filas (no solo lo visible).
+- Drag & drop: la portada sigue al mouse (85 % opaca, borde `ACENTO`), un hueco punteado `ACENTO` marca dónde caerá y las demás se corren en tiempo real; autoscroll cerca de los bordes.
+
+## Espaciado
+- Márgenes exteriores 14; separación entre tarjetas 12; padding de tarjeta 16.
+- Separación vertical entre bloques 10–14; entre botones 12.
+- Ítems de menú emergente: `ESTILO_ITEM_MENU` (selección `ACENTO`, texto blanco).

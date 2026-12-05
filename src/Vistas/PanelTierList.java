@@ -1,0 +1,750 @@
+package Vistas;
+
+import Controladores.TierListController;
+import Modelo.Juego;
+import Modelo.Tier;
+import com.formdev.flatlaf.util.SystemFileChooser;
+import java.awt.AlphaComposite;
+import java.awt.BasicStroke;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridBagLayout;
+import java.awt.Point;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import javax.imageio.ImageIO;
+import javax.swing.BorderFactory;
+import javax.swing.JOptionPane;
+import javax.swing.Timer;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JLayeredPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JViewport;
+import javax.swing.Scrollable;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+
+import static Vistas.Tema.ACENTO;
+import static Vistas.Tema.BORDE;
+import static Vistas.Tema.HOVER_SECUNDARIO;
+import static Vistas.Tema.PANEL_SECUNDARIO;
+import static Vistas.Tema.TEXTO_SECUNDARIO;
+import static Vistas.Tema.fuente;
+
+/**
+ * Pestana Tier List de la ventana principal.
+ * Una fila por tier: etiqueta de color a la izquierda y las portadas en orden de ranking.
+ * <ul>
+ * <li>Las portadas se leen en segundo plano (con spinner) y quedan en cache: al volver a
+ *     construir la vista solo se leen las que falten.</li>
+ * <li>Drag and drop: se arrastra una portada (la imagen sigue al mouse), las filas abren un
+ *     hueco en tiempo real donde caeria y al soltar se guarda el nuevo tier y posicion.</li>
+ * </ul>
+ */
+class PanelTierList extends JPanel {
+
+    private static final int ALTO_PORTADA = 110;
+    private static final int ANCHO_ETIQUETA = 150;
+    private static final Color FONDO_FILA = new Color(26, 26, 23);
+    private static final int SEPARACION_ETIQUETA = 6;
+    /** Pixeles que hay que mover el mouse con el click presionado para empezar a arrastrar. */
+    private static final int UMBRAL_ARRASTRE = 5;
+    /** Distancia al borde del scroll en la que se desplaza solo mientras se arrastra. */
+    private static final int ZONA_AUTOSCROLL = 40;
+    private static final int MAX_CACHE = 600;
+    /** Tiempo que se muestra el aviso "copiada" / "guardada". */
+    private static final int DURACION_AVISO_MS = 2500;
+
+    private static final Map<Tier, Color> COLORES = new EnumMap<>(Map.of(
+            Tier.LIFECHANGER, new Color(255, 127, 127),
+            Tier.S, new Color(255, 191, 127),
+            Tier.A, new Color(255, 223, 127),
+            Tier.B, new Color(255, 255, 127),
+            Tier.C, new Color(191, 255, 127)));
+
+    private static final String CARTA_CONTENIDO = "contenido";
+    private static final String CARTA_CARGANDO = "cargando";
+
+    private final TierListController controller;
+    private final Map<Tier, PanelPortadas> portadasPorTier = new EnumMap<>(Tier.class);
+    private final Map<Tier, JPanel> filaPorTier = new EnumMap<>(Tier.class);
+    private final CardLayout cartas = new CardLayout();
+    private final FilasPanel filas = new FilasPanel();
+    private JScrollPane scroll;
+    private final JLabel aviso = new JLabel(" ");
+    private final Timer borrarAviso = new Timer(DURACION_AVISO_MS, e -> aviso.setText(" "));
+    private boolean desactualizada = true;
+    /** Portadas ya escaladas, por archivo (+ fecha de modificacion) o por nombre si no hay imagen. Solo EDT. */
+    private final Map<String, BufferedImage> cache = new HashMap<>();
+    /** Carga en curso; una recarga nueva la cancela y sus resultados se descartan. */
+    private SwingWorker<Map<String, BufferedImage>, Void> carga;
+
+    PanelTierList() throws IOException {
+        controller = new TierListController();
+        setLayout(cartas);
+        setOpaque(false);
+
+        filas.setLayout(new BoxLayout(filas, BoxLayout.Y_AXIS));
+        filas.setOpaque(false);
+        for (Tier tier : Tier.values()) {
+            filas.add(crearFila(tier));
+        }
+
+        scroll = new JScrollPane(filas);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        scroll.getVerticalScrollBar().setUnitIncrement(24);
+        // La altura de cada fila depende del ancho del viewport: recalcular al redimensionar
+        scroll.getViewport().addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                filas.revalidate();
+            }
+        });
+
+        // La barra va dentro de la carta de contenido: mientras carga (spinner) no se puede exportar
+        JPanel contenido = new JPanel(new BorderLayout(0, 12));
+        contenido.setOpaque(false);
+        contenido.add(crearBarra(), BorderLayout.NORTH);
+        contenido.add(scroll, BorderLayout.CENTER);
+
+        add(contenido, CARTA_CONTENIDO);
+        add(crearCargando(), CARTA_CARGANDO);
+    }
+
+    /** Aviso a la izquierda; Copiar imagen y Guardar PNG a la derecha. */
+    private JPanel crearBarra() {
+        aviso.setFont(fuente(Font.PLAIN, 16));
+        aviso.setForeground(TEXTO_SECUNDARIO);
+        borrarAviso.setRepeats(false);
+
+        BotonRedondo copiar = new BotonRedondo("Copiar imagen", Glifo.COPIAR, PANEL_SECUNDARIO, HOVER_SECUNDARIO, BORDE);
+        copiar.setFont(fuente(Font.PLAIN, 16));
+        copiar.setPreferredSize(new Dimension(180, 38));
+        copiar.setToolTipText("Copia la tier list completa (" + ImagenTierList.ANCHO + " px de ancho) al portapapeles");
+        copiar.addActionListener(e -> copiarImagen());
+
+        BotonRedondo guardar = new BotonRedondo("Guardar PNG", Glifo.GUARDAR, PANEL_SECUNDARIO, HOVER_SECUNDARIO, BORDE);
+        guardar.setFont(fuente(Font.PLAIN, 16));
+        guardar.setPreferredSize(new Dimension(170, 38));
+        guardar.addActionListener(e -> guardarImagen());
+
+        JPanel botones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+        botones.setOpaque(false);
+        botones.add(copiar);
+        botones.add(guardar);
+
+        JPanel barra = new JPanel(new BorderLayout());
+        barra.setOpaque(false);
+        barra.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 4));
+        barra.add(aviso, BorderLayout.CENTER);
+        barra.add(botones, BorderLayout.EAST);
+        return barra;
+    }
+
+    /** Spinner centrado con un texto, mientras se leen las portadas. */
+    private static JPanel crearCargando() {
+        JPanel centro = new JPanel();
+        centro.setOpaque(false);
+        centro.setLayout(new BoxLayout(centro, BoxLayout.Y_AXIS));
+        Spinner spinner = new Spinner(56);
+        spinner.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel texto = new JLabel("Cargando tier list...");
+        texto.setFont(fuente(Font.PLAIN, 18));
+        texto.setForeground(TEXTO_SECUNDARIO);
+        texto.setAlignmentX(Component.CENTER_ALIGNMENT);
+        centro.add(spinner);
+        centro.add(Box.createVerticalStrut(16));
+        centro.add(texto);
+
+        JPanel cargando = new JPanel(new GridBagLayout());   // centra el bloque
+        cargando.setOpaque(false);
+        cargando.add(centro);
+        return cargando;
+    }
+
+    /** La lista cambio (alta, baja, edicion, movimiento o se abrio otra): reconstruir al mostrarse. */
+    void marcarDesactualizada() {
+        desactualizada = true;
+    }
+
+    /** Llamar al mostrar la pestana. */
+    void alMostrar() {
+        if (desactualizada) {
+            recargar();
+        }
+    }
+
+    private JPanel crearFila(Tier tier) {
+        JPanel fila = new JPanel(new BorderLayout(SEPARACION_ETIQUETA, 0));
+        fila.setOpaque(false);
+        fila.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
+
+        // HTML para que los nombres largos ("Not Bad Not Good") ocupen dos lineas centradas
+        JLabel etiqueta = new JLabel("<html><div style='text-align:center'>" + tier.getNombre() + "</div></html>",
+                SwingConstants.CENTER);
+        etiqueta.setFont(fuente(Font.BOLD, 20));
+        etiqueta.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
+        etiqueta.setOpaque(true);
+        etiqueta.setBackground(COLORES.get(tier));
+        etiqueta.setForeground(Color.BLACK);
+        etiqueta.setPreferredSize(new Dimension(ANCHO_ETIQUETA, ALTO_PORTADA + 10));
+        fila.add(etiqueta, BorderLayout.WEST);
+
+        PanelPortadas portadas = new PanelPortadas(ANCHO_ETIQUETA + SEPARACION_ETIQUETA);
+        portadas.setBackground(FONDO_FILA);
+        portadasPorTier.put(tier, portadas);
+        filaPorTier.put(tier, fila);
+        fila.add(portadas, BorderLayout.CENTER);
+        return fila;
+    }
+
+    // =====================================================================
+    //  Carga de portadas
+    // =====================================================================
+
+    /**
+     * Reconstruye las filas con el orden actual del modelo. Si todas las portadas estan en
+     * cache es inmediato; si faltan, se leen en segundo plano mostrando el spinner.
+     */
+    private void recargar() {
+        if (carga != null) {
+            carga.cancel(true);
+            carga = null;
+        }
+        desactualizada = false;
+
+        // Copia de los datos en el EDT: el modelo solo se toca desde este hilo
+        Map<Tier, List<Juego>> juegos = new EnumMap<>(Tier.class);
+        try {
+            for (Tier tier : Tier.values()) {
+                juegos.put(tier, new ArrayList<>(controller.getJuegos(tier)));
+            }
+        } catch (IOException ex) {
+            mostrarError("No se pudo leer la lista", ex);
+            return;
+        }
+
+        Map<String, Juego> faltan = new HashMap<>();
+        for (List<Juego> js : juegos.values()) {
+            for (Juego j : js) {
+                String clave = clave(j);
+                if (!cache.containsKey(clave)) {
+                    faltan.put(clave, j);
+                }
+            }
+        }
+        if (faltan.isEmpty()) {
+            mostrarPortadas(juegos);
+            cartas.show(this, CARTA_CONTENIDO);
+            return;
+        }
+
+        cartas.show(this, CARTA_CARGANDO);
+        // En segundo plano solo se generan imagenes; los componentes se crean en el EDT (done)
+        SwingWorker<Map<String, BufferedImage>, Void> nueva = new SwingWorker<>() {
+            @Override
+            protected Map<String, BufferedImage> doInBackground() {
+                Map<String, BufferedImage> leidas = new HashMap<>();
+                for (Map.Entry<String, Juego> e : faltan.entrySet()) {
+                    if (isCancelled()) {
+                        break;
+                    }
+                    leidas.put(e.getKey(), portada(e.getValue()));
+                }
+                return leidas;
+            }
+
+            @Override
+            protected void done() {
+                if (isCancelled() || carga != this) {
+                    return;   // la reemplazo una recarga mas nueva
+                }
+                carga = null;
+                try {
+                    if (cache.size() + faltan.size() > MAX_CACHE) {
+                        cache.clear();
+                    }
+                    cache.putAll(get());
+                    mostrarPortadas(juegos);
+                } catch (InterruptedException | ExecutionException ex) {
+                    mostrarError("No se pudieron cargar las portadas", ex);
+                    desactualizada = true;   // reintentar la proxima vez que se muestre la pestana
+                }
+                cartas.show(PanelTierList.this, CARTA_CONTENIDO);
+            }
+        };
+        carga = nueva;
+        nueva.execute();
+    }
+
+    /** Si cambia el archivo (o su fecha de modificacion) la clave cambia y se vuelve a leer. */
+    private static String clave(Juego j) {
+        String ruta = j.getRutaImagenAbsoluta();
+        File archivo = ruta == null ? null : new File(ruta);
+        if (archivo == null || !archivo.isFile()) {
+            return "sin-imagen:" + j.getName();
+        }
+        return ruta + "|" + archivo.lastModified();
+    }
+
+    private void mostrarPortadas(Map<Tier, List<Juego>> juegos) {
+        for (Tier tier : Tier.values()) {
+            PanelPortadas portadas = portadasPorTier.get(tier);
+            portadas.removeAll();
+            for (Juego j : juegos.get(tier)) {
+                BufferedImage img = cache.get(clave(j));
+                if (img == null) {   // no deberia pasar; por las dudas, placeholder
+                    img = PortadaPlaceholder.generar(j.getName(), ALTO_PORTADA * 3 / 4, ALTO_PORTADA, 0);
+                }
+                portadas.add(new PortadaArrastrable(j, img));
+            }
+        }
+        filas.revalidate();
+        filas.repaint();
+    }
+
+    /** Se ejecuta fuera del EDT: lee y escala la imagen completa aqui (no de forma diferida al pintar). */
+    private static BufferedImage portada(Juego j) {
+        BufferedImage img = leer(j.getRutaImagenAbsoluta());
+        if (img == null) {
+            return PortadaPlaceholder.generar(j.getName(), ALTO_PORTADA * 3 / 4, ALTO_PORTADA, 0);
+        }
+        int ancho = Math.max(1, img.getWidth() * ALTO_PORTADA / img.getHeight());
+        return Imagenes.escalar(img, ancho, ALTO_PORTADA);
+    }
+
+    private static BufferedImage leer(String ruta) {
+        if (ruta == null || !new File(ruta).isFile()) {
+            return null;
+        }
+        try {
+            return ImageIO.read(new File(ruta));
+        } catch (IOException ex) {
+            Logger.getLogger(PanelTierList.class.getName()).log(Level.WARNING, "No se pudo leer " + ruta, ex);
+            return null;
+        }
+    }
+
+    // =====================================================================
+    //  Exportar imagen
+    // =====================================================================
+
+    /** Imagen de toda la tier list con las portadas que se estan mostrando. */
+    private BufferedImage generarImagen() {
+        Map<Tier, List<BufferedImage>> imagenes = new EnumMap<>(Tier.class);
+        for (Tier tier : Tier.values()) {
+            List<BufferedImage> l = new ArrayList<>();
+            for (Component c : portadasPorTier.get(tier).getComponents()) {
+                if (c instanceof PortadaArrastrable p) {
+                    l.add(p.imagen);
+                }
+            }
+            imagenes.put(tier, l);
+        }
+        return ImagenTierList.dibujar(tituloImagen(), imagenes, COLORES, FONDO_FILA,
+                ANCHO_ETIQUETA, SEPARACION_ETIQUETA, ALTO_PORTADA, PanelPortadas.SEPARACION);
+    }
+
+    private String tituloImagen() {
+        String nombre = controller.getNombreLista();
+        return nombre == null ? "Tier list" : "Tier list - " + nombre;
+    }
+
+    private void copiarImagen() {
+        try {
+            ImagenTierList.copiar(generarImagen());
+            mostrarAviso("Tier list copiada al portapapeles");
+        } catch (IllegalStateException ex) {
+            // Otra aplicacion tiene el portapapeles tomado en este momento
+            JOptionPane.showMessageDialog(this, "El portapapeles esta ocupado por otra aplicacion. Intentalo de nuevo.",
+                    "No se pudo copiar", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void guardarImagen() {
+        SystemFileChooser fc = new SystemFileChooser();
+        fc.setDialogTitle("Guardar tier list como PNG");
+        fc.addChoosableFileFilter(new SystemFileChooser.FileNameExtensionFilter("Imagen PNG (*.png)", "png"));
+        String nombre = controller.getNombreLista();
+        fc.setSelectedFile(new File((nombre == null ? "tierlist" : nombre + "_tierlist") + ".png"));
+        if (fc.showSaveDialog(this) != SystemFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File archivo = fc.getSelectedFile();
+        if (!archivo.getName().toLowerCase(Locale.ROOT).endsWith(".png")) {
+            archivo = new File(archivo.getParentFile(), archivo.getName() + ".png");
+            // El dialogo solo pregunta por el nombre que se escribio; con la extension agregada, preguntar aqui
+            if (archivo.exists() && JOptionPane.showConfirmDialog(this,
+                    "\"" + archivo.getName() + "\" ya existe. ¿Reemplazarlo?", "Guardar PNG",
+                    JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+                return;
+            }
+        }
+        try {
+            ImageIO.write(generarImagen(), "png", archivo);
+            mostrarAviso("Guardada en " + archivo.getName());
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, "No se pudo guardar la imagen: " + ex.getMessage(),
+                    "Guardar PNG", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void mostrarError(String titulo, Exception ex) {
+        Throwable causa = ex instanceof ExecutionException && ex.getCause() != null ? ex.getCause() : ex;
+        Logger.getLogger(PanelTierList.class.getName()).log(Level.SEVERE, titulo, causa);
+        JOptionPane.showMessageDialog(this, causa.getMessage(), titulo, JOptionPane.ERROR_MESSAGE);
+    }
+
+    private void mostrarAviso(String texto) {
+        aviso.setText(texto);
+        borrarAviso.restart();
+    }
+
+    // =====================================================================
+    //  Drag and drop
+    // =====================================================================
+
+    /** Una portada que se puede arrastrar a cualquier tier y posicion. */
+    private class PortadaArrastrable extends JLabel {
+        private final Juego juego;
+        private final BufferedImage imagen;
+
+        PortadaArrastrable(Juego juego, BufferedImage imagen) {
+            super(new ImageIcon(imagen));
+            this.juego = juego;
+            this.imagen = imagen;
+            setToolTipText(juego.getName());
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            Arrastre arrastre = new Arrastre(this);
+            addMouseListener(arrastre);
+            addMouseMotionListener(arrastre);
+        }
+    }
+
+    /** Hueco punteado que marca donde caeria la portada al soltarla. No recibe eventos. */
+    private static class Hueco extends JComponent {
+        Hueco(Dimension tamano) {
+            setPreferredSize(tamano);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(new Color(ACENTO.getRed(), ACENTO.getGreen(), ACENTO.getBlue(), 45));
+            g2.fillRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 10, 10);
+            g2.setColor(ACENTO);
+            g2.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[]{6f, 5f}, 0f));
+            g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 10, 10);
+            g2.dispose();
+        }
+    }
+
+    /** Imagen semitransparente que sigue al mouse, en la capa de arrastre de la ventana. */
+    private static class ImagenFlotante extends JComponent {
+        private final BufferedImage imagen;
+
+        ImagenFlotante(BufferedImage imagen) {
+            this.imagen = imagen;
+            setSize(imagen.getWidth(), imagen.getHeight());
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.85f));
+            g2.drawImage(imagen, 0, 0, null);
+            g2.setComposite(AlphaComposite.SrcOver);
+            g2.setColor(ACENTO);
+            g2.setStroke(new BasicStroke(2f));
+            g2.drawRect(1, 1, getWidth() - 3, getHeight() - 3);
+            g2.dispose();
+        }
+    }
+
+    /**
+     * Maneja el arrastre de una portada. La portada original NO sale de su panel mientras
+     * dura el arrastre (Swing dejaria de enviarle los eventos del mouse): se marca fuera del
+     * flujo y en su lugar se mueve un Hueco entre las filas.
+     */
+    private class Arrastre extends MouseAdapter {
+        private final PortadaArrastrable portada;
+        private Point inicio;           // donde se presiono, en coordenadas de la portada
+        private boolean arrastrando;
+        private Hueco hueco;
+        private ImagenFlotante flotante;
+        private JLayeredPane capa;
+        private Tier tierHueco;
+        private int indiceHueco = -1;
+
+        Arrastre(PortadaArrastrable portada) {
+            this.portada = portada;
+        }
+
+        @Override
+        public void mousePressed(MouseEvent e) {
+            if (SwingUtilities.isLeftMouseButton(e)) {
+                inicio = e.getPoint();
+            }
+        }
+
+        @Override
+        public void mouseDragged(MouseEvent e) {
+            if (inicio == null) {
+                return;
+            }
+            if (!arrastrando) {
+                if (inicio.distance(e.getPoint()) < UMBRAL_ARRASTRE) {
+                    return;
+                }
+                empezar();
+            }
+            Point enFilas = SwingUtilities.convertPoint(portada, e.getPoint(), filas);
+            moverFlotante(e);
+            autoscroll(enFilas);
+            enFilas = SwingUtilities.convertPoint(portada, e.getPoint(), filas);   // tras el autoscroll
+            ubicarHueco(enFilas);
+        }
+
+        @Override
+        public void mouseReleased(MouseEvent e) {
+            if (!arrastrando) {
+                inicio = null;
+                return;
+            }
+            Tier tier = tierHueco;
+            int indice = indiceHueco;
+            terminar();
+            Juego juego = portada.juego;
+            // Fuera del dispatch del evento: mover reconstruye las filas (con la cache, sin spinner)
+            SwingUtilities.invokeLater(() -> {
+                try {
+                    controller.moverJuego(juego, tier, indice);
+                } catch (IOException ex) {
+                    // El movimiento ya se ve en pantalla; se reintentara guardar al cerrar
+                    mostrarError("No se pudo guardar el movimiento", ex);
+                }
+            });
+        }
+
+        private void empezar() {
+            arrastrando = true;
+            hueco = new Hueco(portada.getPreferredSize());
+            Container padre = portada.getParent();
+            padre.add(hueco, indiceEnPadre(portada));
+            portada.putClientProperty(PanelPortadas.FUERA_DEL_FLUJO, true);
+            tierHueco = tierDe(padre);
+            indiceHueco = indiceDeHueco();
+            padre.revalidate();
+            padre.repaint();
+
+            capa = SwingUtilities.getRootPane(PanelTierList.this).getLayeredPane();
+            flotante = new ImagenFlotante(portada.imagen);
+            capa.add(flotante, JLayeredPane.DRAG_LAYER);
+            portada.setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
+        }
+
+        private void terminar() {
+            arrastrando = false;
+            inicio = null;
+            capa.remove(flotante);
+            capa.repaint(flotante.getBounds());
+            flotante = null;
+            Container padreHueco = hueco.getParent();
+            padreHueco.remove(hueco);
+            portada.putClientProperty(PanelPortadas.FUERA_DEL_FLUJO, null);
+            portada.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            filas.revalidate();
+            filas.repaint();
+        }
+
+        private void moverFlotante(MouseEvent e) {
+            Point p = SwingUtilities.convertPoint(portada, e.getPoint(), capa);
+            flotante.setLocation(p.x - inicio.x, p.y - inicio.y);
+            capa.repaint();
+        }
+
+        /** Cerca del borde superior/inferior del scroll, lo desplaza en esa direccion. */
+        private void autoscroll(Point enFilas) {
+            JViewport vp = scroll.getViewport();
+            Rectangle visible = vp.getViewRect();
+            int dy = 0;
+            if (enFilas.y < visible.y + ZONA_AUTOSCROLL) {
+                dy = -Math.max(4, (visible.y + ZONA_AUTOSCROLL - enFilas.y) / 2);
+            } else if (enFilas.y > visible.y + visible.height - ZONA_AUTOSCROLL) {
+                dy = Math.max(4, (enFilas.y - (visible.y + visible.height - ZONA_AUTOSCROLL)) / 2);
+            }
+            if (dy != 0) {
+                int max = Math.max(0, filas.getHeight() - visible.height);
+                int y = Math.max(0, Math.min(max, visible.y + dy));
+                vp.setViewPosition(new Point(visible.x, y));
+            }
+        }
+
+        /** Calcula tier e indice bajo el mouse y, si cambiaron, mueve el hueco ahi. */
+        private void ubicarHueco(Point enFilas) {
+            Tier tier = tierEn(enFilas);
+            PanelPortadas destino = portadasPorTier.get(tier);
+            Point enDestino = SwingUtilities.convertPoint(filas, enFilas, destino);
+            int indice = indiceEn(destino, enDestino);
+            if (tier == tierHueco && indice == indiceHueco) {
+                return;
+            }
+            Container anterior = hueco.getParent();
+            anterior.remove(hueco);
+            destino.add(hueco, indiceDeComponente(destino, indice));
+            tierHueco = tier;
+            indiceHueco = indice;
+            anterior.revalidate();
+            anterior.repaint();
+            filas.revalidate();
+            filas.repaint();
+        }
+
+        /** Tier de la fila bajo el punto; por encima de la primera o debajo de la ultima, esas. */
+        private Tier tierEn(Point enFilas) {
+            Tier[] tiers = Tier.values();
+            for (Tier t : tiers) {
+                if (enFilas.y < filaPorTier.get(t).getY() + filaPorTier.get(t).getHeight()) {
+                    return t;
+                }
+            }
+            return tiers[tiers.length - 1];
+        }
+
+        /**
+         * Posicion (entre las demas portadas, sin contar la arrastrada) donde caeria el punto:
+         * antes de la primera portada que esta en una linea posterior, o en su misma linea
+         * con el centro a la derecha del punto.
+         */
+        private int indiceEn(PanelPortadas panel, Point p) {
+            int indice = 0;
+            for (Component c : panel.getComponents()) {
+                if (!esOtraPortada(c)) {
+                    continue;
+                }
+                Rectangle r = c.getBounds();
+                boolean lineaPosterior = p.y < r.y - PanelPortadas.SEPARACION;
+                boolean mismaLinea = p.y <= r.y + r.height + PanelPortadas.SEPARACION;
+                if (lineaPosterior || (mismaLinea && p.x < r.x + r.width / 2)) {
+                    return indice;
+                }
+                indice++;
+            }
+            return indice;
+        }
+
+        /** Indice de hijo del panel en el que insertar el hueco para quedar en la posicion 'indice'. */
+        private int indiceDeComponente(PanelPortadas panel, int indice) {
+            int vistas = 0;
+            Component[] hijos = panel.getComponents();
+            for (int i = 0; i < hijos.length; i++) {
+                if (esOtraPortada(hijos[i])) {
+                    if (vistas == indice) {
+                        return i;
+                    }
+                    vistas++;
+                }
+            }
+            return hijos.length;
+        }
+
+        /** Posicion actual del hueco entre las otras portadas de su panel. */
+        private int indiceDeHueco() {
+            int indice = 0;
+            for (Component c : hueco.getParent().getComponents()) {
+                if (c == hueco) {
+                    return indice;
+                }
+                if (esOtraPortada(c)) {
+                    indice++;
+                }
+            }
+            return indice;
+        }
+
+        private boolean esOtraPortada(Component c) {
+            return c instanceof PortadaArrastrable && c != portada;
+        }
+
+        private int indiceEnPadre(Component c) {
+            Component[] hijos = c.getParent().getComponents();
+            for (int i = 0; i < hijos.length; i++) {
+                if (hijos[i] == c) {
+                    return i;
+                }
+            }
+            return hijos.length;
+        }
+
+        private Tier tierDe(Container panel) {
+            for (Map.Entry<Tier, PanelPortadas> e : portadasPorTier.entrySet()) {
+                if (e.getValue() == panel) {
+                    return e.getKey();
+                }
+            }
+            throw new IllegalStateException("La portada no esta en ninguna fila");
+        }
+    }
+
+    /** Contenedor de las filas que ocupa el ancho del scroll (las portadas hacen saltos de linea). */
+    private static class FilasPanel extends JPanel implements Scrollable {
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visible, int orientacion, int direccion) {
+            return 24;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visible, int orientacion, int direccion) {
+            return visible.height;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
+    }
+}

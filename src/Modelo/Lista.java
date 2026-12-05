@@ -1,10 +1,8 @@
 package Modelo;
 
-// Manten aqui tu import de Observable si no esta en el paquete Modelo.
 import Observador.Observable;
-
-import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 
 public class Lista extends Observable {
@@ -88,6 +86,32 @@ public class Lista extends Observable {
         }
     }
 
+    /** Vacia todo el contenido (se usa al cambiar de lista). Conserva los observadores. */
+    public void limpiar() {
+        juegos = new ArrayList<>();
+        rankLifeChanger = new ArrayList<>();
+        rankS = new ArrayList<>();
+        rankA = new ArrayList<>();
+        rankB = new ArrayList<>();
+        rankC = new ArrayList<>();
+    }
+
+    /**
+     * Llamar despues de cargar un JSON: Gson crea objetos distintos para 'juegos' y
+     * para cada tier. Esto hace que compartan los mismos objetos, para que editar o
+     * mover un juego se vea igual en la vista de lista y en la de tier list.
+     */
+    public void unificarInstancias() {
+        for (ArrayList<Juego> porTier : Arrays.asList(rankLifeChanger, rankS, rankA, rankB, rankC)) {
+            for (int i = 0; i < porTier.size(); i++) {
+                int k = juegos.indexOf(porTier.get(i));
+                if (k >= 0) {
+                    porTier.set(i, juegos.get(k));
+                }
+            }
+        }
+    }
+
     /** Ranking dentro de su tier (1 = el mejor). Devuelve 0 si el juego no esta en la lista. */
     public int getRank(Juego juego) {
         return getLista(juego.getTier()).indexOf(juego) + 1;
@@ -142,13 +166,13 @@ public class Lista extends Observable {
         return null;
     }
 
-    /** Baja: ArrayList.remove corre los siguientes un lugar, asi que no queda hueco. */
+    /**
+     * Baja: ArrayList.remove corre los siguientes un lugar, asi que no queda hueco.
+     * La portada la borra Sistema, que sabe si otra lista la usa.
+     */
     public void eliminarJuego(Juego juego) {
         juegos.remove(juego);
         getLista(juego.getTier()).remove(juego);
-        if (juego.getImage() != null) {
-            new File(juego.getImage()).delete();
-        }
         avisar(Eventos.nuevoJuego);
     }
 }

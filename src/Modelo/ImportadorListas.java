@@ -15,10 +15,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * Importa los juegos de otro lista.json (por ejemplo, del formato viejo con rank)
- * dentro de la Lista actual. No modifica nada en la carpeta de origen.
+ * dentro de una Lista (Sistema crea una nueva para cada importacion).
+ * No modifica nada en la carpeta de origen.
  *
  * - El 'rank' viejo se ignora: cada lista por tier ya se guardaba ordenada por rank,
  *   asi que se respeta ese orden y los juegos quedan al final de cada tier.
@@ -29,23 +31,40 @@ import java.util.Arrays;
  */
 public final class ImportadorListas {
 
+    /** Para que el dialogo de resumen no ocupe toda la pantalla. */
+    private static final int MAX_NOMBRES_RESUMEN = 20;
+
     private ImportadorListas() {
     }
 
     public static class Resultado {
         public int importados;
         public int omitidos;
-        public int sinImagen;
+        /** Juegos importados sin portada (no se encontro o no se pudo copiar). */
+        public final List<String> sinImagen = new ArrayList<>();
 
         @Override
         public String toString() {
-            return importados + " juegos importados, "
-                    + omitidos + " omitidos (ya existian o eran invalidos), "
-                    + sinImagen + " sin imagen.";
+            StringBuilder sb = new StringBuilder()
+                    .append(importados).append(" juegos importados, ")
+                    .append(omitidos).append(" omitidos (ya existian o eran invalidos), ")
+                    .append(sinImagen.size()).append(" sin imagen.");
+            if (!sinImagen.isEmpty()) {
+                sb.append("\n\nSin imagen:");
+                int mostrados = Math.min(sinImagen.size(), MAX_NOMBRES_RESUMEN);
+                for (int i = 0; i < mostrados; i++) {
+                    sb.append("\n  - ").append(sinImagen.get(i));
+                }
+                if (sinImagen.size() > mostrados) {
+                    sb.append("\n  ... y ").append(sinImagen.size() - mostrados).append(" mas");
+                }
+            }
+            return sb.toString();
         }
     }
 
-    public static Resultado importar(File jsonOrigen, Lista lista, Path imgsDestino) throws IOException {
+    /** Lee y valida el JSON de origen sin tocar nada. */
+    static ListaDTO leer(File jsonOrigen) throws IOException {
         ListaDTO dto;
         try {
             dto = new Gson().fromJson(leerTexto(jsonOrigen), ListaDTO.class);
@@ -55,7 +74,11 @@ public final class ImportadorListas {
         if (dto == null) {
             throw new IOException("El archivo esta vacio o no es una lista valida.");
         }
+        return dto;
+    }
 
+    /** Copia los juegos de 'dto' (leido de jsonOrigen) en 'lista', con sus imagenes. */
+    static Resultado importar(ListaDTO dto, File jsonOrigen, Lista lista, Path imgsDestino) throws IOException {
         Files.createDirectories(imgsDestino);
         File carpetaOrigen = jsonOrigen.getAbsoluteFile().getParentFile();
         Resultado res = new Resultado();
@@ -75,15 +98,14 @@ public final class ImportadorListas {
 
                 String rutaImagen = "";
                 File origen = buscarImagen(viejo, carpetaOrigen);
-                if (origen != null) {
+                if (origen == null) {
+                    res.sinImagen.add(viejo.getName());
+                } else {
                     try {
                         rutaImagen = copiarImagen(origen, viejo.getName(), imgsDestino);
                     } catch (IOException e) {
-                        System.out.println("No se pudo copiar la imagen de " + viejo.getName() + ": " + e.getMessage());
+                        res.sinImagen.add(viejo.getName() + " (no se pudo copiar: " + e.getMessage() + ")");
                     }
-                }
-                if (rutaImagen.isEmpty()) {
-                    res.sinImagen++;
                 }
 
                 lista.registrarJuego(new Juego(viejo.getName(), viejo.getTier(), rutaImagen, viejo.getEndDate()));
@@ -103,27 +125,19 @@ public final class ImportadorListas {
         if (enCarpeta.isFile()) {
             return enCarpeta;
         }
+        // Una ruta relativa ("imgs/x.jpg") es relativa a la carpeta del json de origen
         File original = new File(ruta);
+        if (!original.isAbsolute()) {
+            original = new File(carpetaOrigen, ruta);
+        }
         return original.isFile() ? original : null;
     }
 
     /** Copia con un nombre seguro para Windows y sin pisar archivos existentes. */
     private static String copiarImagen(File origen, String nombreJuego, Path dirDestino) throws IOException {
-        String nombre = origen.getName();
-        int punto = nombre.lastIndexOf('.');
-        String ext = punto > 0 ? nombre.substring(punto) : "";
-
-        String base = nombreJuego.replaceAll("[\\\\/:*?\"<>|]", "_").trim();
-        if (base.isEmpty()) {
-            base = "juego";
-        }
-
-        Path destino = dirDestino.resolve(base + ext);
-        for (int n = 2; Files.exists(destino); n++) {
-            destino = dirDestino.resolve(base + " (" + n + ")" + ext);
-        }
+        Path destino = RutasImagenes.destinoLibre(dirDestino, nombreJuego, RutasImagenes.extension(origen.toPath()));
         Files.copy(origen.toPath(), destino);
-        return destino.toAbsolutePath().toString();
+        return RutasImagenes.aRelativa(destino);
     }
 
     /**

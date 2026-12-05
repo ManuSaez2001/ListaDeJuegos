@@ -1,5 +1,6 @@
 package Modelo;
 
+import java.nio.file.Path;
 import java.util.Date;
 import java.util.Objects;
 
@@ -33,6 +34,12 @@ public class Juego {
 
     public String getImage() {
         return imageRoute;
+    }
+
+    /** Ruta absoluta de la portada (la guardada es relativa a la raiz), o null si no tiene. */
+    public String getRutaImagenAbsoluta() {
+        Path ruta = RutasImagenes.resolver(imageRoute);
+        return ruta == null ? null : ruta.toString();
     }
 
     public Date getEndDate() {
