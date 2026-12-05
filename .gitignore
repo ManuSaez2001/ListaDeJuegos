@@ -72,3 +72,6 @@ desktop.ini
 .json
 data/
 imagenes/
+
+# ---------- Claude Code (instrucciones locales, no se versionan) ----------
+CLAUDE.md
