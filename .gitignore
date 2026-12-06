@@ -5,9 +5,8 @@
 *.gif
 *.webp
 *.bmp
-# If you have app icons or assets you DO want in Git, un-ignore them:
-# !src/main/resources/**
-# !icons/**
+# Imagenes propias de la app (icono, trofeo...): si se versionan
+!resources/images/*.png
 
 # ---------- Compiled output ----------
 *.class
