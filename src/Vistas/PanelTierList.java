@@ -1,7 +1,9 @@
 package Vistas;
 
 import Controladores.TierListController;
+import Exceptions.FormatException;
 import Modelo.Juego;
+import Modelo.Lista;
 import Modelo.Tier;
 import com.formdev.flatlaf.util.SystemFileChooser;
 import java.awt.AlphaComposite;
@@ -29,8 +31,8 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -47,6 +49,8 @@ import javax.swing.ImageIcon;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JLayeredPane;
+import javax.swing.JMenuItem;
+import javax.swing.JPopupMenu;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JToolTip;
@@ -60,12 +64,15 @@ import javax.swing.SwingWorker;
 
 import static Vistas.Tema.ACENTO;
 import static Vistas.Tema.BORDE;
+import static Vistas.Tema.ESTILO_ITEM_MENU;
 import static Vistas.Tema.HOVER_SECUNDARIO;
 import static Vistas.Tema.PANEL;
 import static Vistas.Tema.PANEL_SECUNDARIO;
 import static Vistas.Tema.TEXTO;
 import static Vistas.Tema.TEXTO_SECUNDARIO;
+import static Vistas.Tema.escaparHtml;
 import static Vistas.Tema.fuente;
+import static Vistas.Tema.textoSobre;
 
 /**
  * Pestana Tier List de la ventana principal.
@@ -79,8 +86,8 @@ import static Vistas.Tema.fuente;
  */
 class PanelTierList extends JPanel {
 
-    private static final int ALTO_PORTADA = 110;
-    private static final int ANCHO_ETIQUETA = 150;
+    static final int ALTO_PORTADA = 110;
+    static final int ANCHO_ETIQUETA = 150;
     private static final Color FONDO_FILA = new Color(26, 26, 23);
     private static final int SEPARACION_ETIQUETA = 6;
     /** Lado del trofeo de platino en la esquina de la portada (en pantalla y en la imagen exportada). */
@@ -95,23 +102,21 @@ class PanelTierList extends JPanel {
     /** Tiempo que se muestra el aviso "copiada" / "guardada". */
     private static final int DURACION_AVISO_MS = 2500;
 
-    private static final Map<Tier, Color> COLORES = new EnumMap<>(Map.of(
-            Tier.LIFECHANGER, new Color(255, 127, 127),
-            Tier.S, new Color(255, 191, 127),
-            Tier.A, new Color(255, 223, 127),
-            Tier.B, new Color(255, 255, 127),
-            Tier.C, new Color(191, 255, 127)));
-
     private static final String CARTA_CONTENIDO = "contenido";
     private static final String CARTA_CARGANDO = "cargando";
 
     private final TierListController controller;
-    private final Map<Tier, PanelPortadas> portadasPorTier = new EnumMap<>(Tier.class);
-    private final Map<Tier, JPanel> filaPorTier = new EnumMap<>(Tier.class);
+    /** Filas que se muestran, en el orden de los tiers de la lista. Solo EDT. */
+    private final Map<Tier, PanelPortadas> portadasPorTier = new LinkedHashMap<>();
+    private final Map<Tier, JPanel> filaPorTier = new LinkedHashMap<>();
+    /** Tiers (id, nombre y color) con los que se construyeron las filas; si cambian se rehacen. */
+    private String firmaFilas = "";
     private final CardLayout cartas = new CardLayout();
     private final FilasPanel filas = new FilasPanel();
     private JScrollPane scroll;
     private final JLabel aviso = new JLabel(" ");
+    private final BotonRedondo btnAgregarTier =
+            new BotonRedondo("Añadir tier", Glifo.MAS, PANEL_SECUNDARIO, HOVER_SECUNDARIO, BORDE);
     private final Timer borrarAviso = new Timer(DURACION_AVISO_MS, e -> aviso.setText(" "));
     private boolean desactualizada = true;
     /** Hay una portada arrastrandose: ninguna portada muestra su tooltip. */
@@ -128,9 +133,6 @@ class PanelTierList extends JPanel {
 
         filas.setLayout(new BoxLayout(filas, BoxLayout.Y_AXIS));
         filas.setOpaque(false);
-        for (Tier tier : Tier.values()) {
-            filas.add(crearFila(tier));
-        }
 
         scroll = new JScrollPane(filas);
         scroll.setBorder(BorderFactory.createEmptyBorder());
@@ -155,11 +157,15 @@ class PanelTierList extends JPanel {
         add(crearCargando(), CARTA_CARGANDO);
     }
 
-    /** Aviso a la izquierda; Copiar imagen y Guardar PNG a la derecha. */
+    /** Aviso a la izquierda; Añadir tier, Copiar imagen y Guardar PNG a la derecha. */
     private JPanel crearBarra() {
         aviso.setFont(fuente(Font.PLAIN, 16));
         aviso.setForeground(TEXTO_SECUNDARIO);
         borrarAviso.setRepeats(false);
+
+        btnAgregarTier.setFont(fuente(Font.PLAIN, 16));
+        btnAgregarTier.setPreferredSize(new Dimension(160, 38));
+        btnAgregarTier.addActionListener(e -> agregarTier(Integer.MAX_VALUE));
 
         BotonRedondo copiar = new BotonRedondo("Copiar imagen", Glifo.COPIAR, PANEL_SECUNDARIO, HOVER_SECUNDARIO, BORDE);
         copiar.setFont(fuente(Font.PLAIN, 16));
@@ -174,6 +180,7 @@ class PanelTierList extends JPanel {
 
         JPanel botones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
         botones.setOpaque(false);
+        botones.add(btnAgregarTier);
         botones.add(copiar);
         botones.add(guardar);
 
@@ -223,15 +230,32 @@ class PanelTierList extends JPanel {
         fila.setOpaque(false);
         fila.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
 
-        // HTML para que los nombres largos ("Not Bad Not Good") ocupen dos lineas centradas
-        JLabel etiqueta = new JLabel("<html><div style='text-align:center'>" + tier.getNombre() + "</div></html>",
-                SwingConstants.CENTER);
-        etiqueta.setFont(fuente(Font.BOLD, 20));
-        etiqueta.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
+        // Mismo tamano de letra y lineas que en la imagen exportada (ver ImagenTierList.ajustarNombre).
+        // El nombre lo elige el usuario: se escapa para el HTML.
+        JLabel etiqueta = new JLabel("", SwingConstants.CENTER);
+        etiqueta.setBorder(BorderFactory.createEmptyBorder(0, ImagenTierList.PADDING_ETIQUETA, 0, ImagenTierList.PADDING_ETIQUETA));
+        ImagenTierList.NombreTier nombre = ImagenTierList.ajustarNombre(tier.getNombre(), etiqueta::getFontMetrics,
+                ANCHO_ETIQUETA, ALTO_PORTADA + 10);
+        etiqueta.setFont(nombre.fuente());
+        StringBuilder html = new StringBuilder("<html><div style='text-align:center'>");
+        for (int i = 0; i < nombre.lineas().size(); i++) {
+            html.append(i == 0 ? "" : "<br>").append(escaparHtml(nombre.lineas().get(i)));
+        }
+        etiqueta.setText(html.append("</div></html>").toString());
         etiqueta.setOpaque(true);
-        etiqueta.setBackground(COLORES.get(tier));
-        etiqueta.setForeground(Color.BLACK);
+        Color fondo = Color.decode(tier.getColor());
+        etiqueta.setBackground(fondo);
+        etiqueta.setForeground(textoSobre(fondo));   // negro o blanco segun el color elegido
         etiqueta.setPreferredSize(new Dimension(ANCHO_ETIQUETA, ALTO_PORTADA + 10));
+        etiqueta.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        etiqueta.setToolTipText("Editar, mover o eliminar este tier");
+        etiqueta.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                // Clic izquierdo o derecho: el menu del tier sale donde se hizo clic
+                mostrarMenuTier(tier, etiqueta, e.getX(), e.getY());
+            }
+        });
         fila.add(etiqueta, BorderLayout.WEST);
 
         PanelPortadas portadas = new PanelPortadas(ANCHO_ETIQUETA + SEPARACION_ETIQUETA);
@@ -240,6 +264,107 @@ class PanelTierList extends JPanel {
         filaPorTier.put(tier, fila);
         fila.add(portadas, BorderLayout.CENTER);
         return fila;
+    }
+
+    /** Cada lista tiene sus tiers: si no son los de las filas actuales, se rehacen las filas. */
+    private void reconstruirFilasSiCambiaron(Iterable<Tier> tiers) {
+        StringBuilder firma = new StringBuilder();
+        for (Tier t : tiers) {
+            firma.append(t.getId()).append('\u0000').append(t.getNombre()).append('\u0000')
+                    .append(t.getColor()).append('\u0001');
+        }
+        if (firma.toString().equals(firmaFilas)) {
+            return;
+        }
+        firmaFilas = firma.toString();
+        filas.removeAll();
+        portadasPorTier.clear();
+        filaPorTier.clear();
+        for (Tier tier : tiers) {
+            filas.add(crearFila(tier));
+        }
+        filas.revalidate();
+        filas.repaint();
+    }
+
+    // =====================================================================
+    //  Edicion de tiers
+    // =====================================================================
+
+    private void mostrarMenuTier(Tier tier, Component origen, int x, int y) {
+        List<Tier> tiers = controller.getTiers();
+        int indice = tiers.indexOf(tier);
+        JPopupMenu menu = new JPopupMenu();
+        menu.setBackground(PANEL_SECUNDARIO);
+        menu.add(itemMenu("Editar tier...", true, () -> editarTier(tier)));
+        menu.add(itemMenu("Insertar tier debajo...", controller.puedeAgregarTier(), () -> agregarTier(indice + 1)));
+        menu.addSeparator();
+        menu.add(itemMenu("Mover arriba", indice > 0, () -> moverTier(tier, indice - 1)));
+        menu.add(itemMenu("Mover abajo", indice < tiers.size() - 1, () -> moverTier(tier, indice + 1)));
+        menu.addSeparator();
+        menu.add(itemMenu("Eliminar tier...", controller.puedeEliminarTier(), () -> eliminarTier(tier)));
+        menu.show(origen, x, y);
+    }
+
+    private static JMenuItem itemMenu(String texto, boolean activo, Runnable accion) {
+        JMenuItem item = new JMenuItem(texto);
+        item.setFont(fuente(Font.PLAIN, 16));
+        item.putClientProperty("FlatLaf.style", ESTILO_ITEM_MENU);
+        item.setEnabled(activo);
+        item.addActionListener(e -> accion.run());
+        return item;
+    }
+
+    /** Nuevo tier en la posicion 'indice' (Integer.MAX_VALUE = al final). */
+    private void agregarTier(int indice) {
+        DialogoTier.editar(SwingUtilities.getWindowAncestor(this), null,
+                (nombre, color) -> aplicar(() -> controller.agregarTier(nombre, color, indice)));
+    }
+
+    private void editarTier(Tier tier) {
+        DialogoTier.editar(SwingUtilities.getWindowAncestor(this), tier,
+                (nombre, color) -> aplicar(() -> controller.editarTier(tier, nombre, color)));
+    }
+
+    private void moverTier(Tier tier, int indice) {
+        String error = aplicar(() -> controller.moverTier(tier, indice));
+        if (error != null) {
+            JOptionPane.showMessageDialog(this, error, "No se pudo mover el tier", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void eliminarTier(Tier tier) {
+        int juegos;
+        try {
+            juegos = controller.cantidadDeJuegos(tier);
+        } catch (IOException ex) {
+            mostrarError("No se pudo leer la lista", ex);
+            return;
+        }
+        DialogoTier.eliminar(SwingUtilities.getWindowAncestor(this), tier, juegos, controller.getTiers(),
+                destino -> aplicar(() -> controller.eliminarTier(tier, destino)));
+    }
+
+    /** Una operacion sobre los tiers que puede fallar por datos invalidos o al guardar. */
+    private interface OperacionTier {
+        void ejecutar() throws FormatException, IOException;
+    }
+
+    /**
+     * Ejecuta la operacion. Devuelve null si salio bien o el error de validacion (para el
+     * dialogo). Si fallo el guardado el cambio ya esta hecho: el dialogo se cierra y el error se
+     * muestra despues (se reintenta guardar al cerrar o cambiar de lista).
+     */
+    private String aplicar(OperacionTier operacion) {
+        try {
+            operacion.ejecutar();
+            return null;
+        } catch (FormatException ex) {
+            return ex.getMessage();
+        } catch (IOException ex) {
+            SwingUtilities.invokeLater(() -> mostrarError("No se pudo guardar la lista", ex));
+            return null;
+        }
     }
 
     // =====================================================================
@@ -258,15 +383,19 @@ class PanelTierList extends JPanel {
         desactualizada = false;
 
         // Copia de los datos en el EDT: el modelo solo se toca desde este hilo
-        Map<Tier, List<Juego>> juegos = new EnumMap<>(Tier.class);
+        Map<Tier, List<Juego>> juegos = new LinkedHashMap<>();
         try {
-            for (Tier tier : Tier.values()) {
+            for (Tier tier : controller.getTiers()) {
                 juegos.put(tier, new ArrayList<>(controller.getJuegos(tier)));
             }
         } catch (IOException ex) {
             mostrarError("No se pudo leer la lista", ex);
             return;
         }
+        reconstruirFilasSiCambiaron(juegos.keySet());
+        btnAgregarTier.setEnabled(controller.puedeAgregarTier());
+        btnAgregarTier.setToolTipText(controller.puedeAgregarTier() ? "Agrega un tier al final de la lista"
+                : "Una lista puede tener como mucho " + Lista.MAX_TIERS + " tiers");
 
         Map<String, Juego> faltan = new HashMap<>();
         for (List<Juego> js : juegos.values()) {
@@ -332,10 +461,10 @@ class PanelTierList extends JPanel {
     }
 
     private void mostrarPortadas(Map<Tier, List<Juego>> juegos) {
-        for (Tier tier : Tier.values()) {
-            PanelPortadas portadas = portadasPorTier.get(tier);
+        for (Map.Entry<Tier, List<Juego>> fila : juegos.entrySet()) {
+            PanelPortadas portadas = portadasPorTier.get(fila.getKey());
             portadas.removeAll();
-            for (Juego j : juegos.get(tier)) {
+            for (Juego j : fila.getValue()) {
                 BufferedImage img = cache.get(clave(j));
                 if (img == null) {   // no deberia pasar; por las dudas, placeholder
                     img = PortadaPlaceholder.generar(j.getName(), ALTO_PORTADA * 3 / 4, ALTO_PORTADA, 0);
@@ -375,17 +504,17 @@ class PanelTierList extends JPanel {
 
     /** Imagen de toda la tier list con las portadas que se estan mostrando. */
     private BufferedImage generarImagen() {
-        Map<Tier, List<BufferedImage>> imagenes = new EnumMap<>(Tier.class);
-        for (Tier tier : Tier.values()) {
+        Map<Tier, List<BufferedImage>> imagenes = new LinkedHashMap<>();
+        for (Map.Entry<Tier, PanelPortadas> fila : portadasPorTier.entrySet()) {
             List<BufferedImage> l = new ArrayList<>();
-            for (Component c : portadasPorTier.get(tier).getComponents()) {
+            for (Component c : fila.getValue().getComponents()) {
                 if (c instanceof PortadaArrastrable p) {
                     l.add(p.juego.isPlatinado() ? InsigniaPlatino.conInsignia(p.imagen, LADO_INSIGNIA) : p.imagen);
                 }
             }
-            imagenes.put(tier, l);
+            imagenes.put(fila.getKey(), l);
         }
-        return ImagenTierList.dibujar(tituloImagen(), imagenes, COLORES, FONDO_FILA,
+        return ImagenTierList.dibujar(tituloImagen(), imagenes, FONDO_FILA,
                 ANCHO_ETIQUETA, SEPARACION_ETIQUETA, ALTO_PORTADA, PanelPortadas.SEPARACION);
     }
 
@@ -716,13 +845,14 @@ class PanelTierList extends JPanel {
 
         /** Tier de la fila bajo el punto; por encima de la primera o debajo de la ultima, esas. */
         private Tier tierEn(Point enFilas) {
-            Tier[] tiers = Tier.values();
-            for (Tier t : tiers) {
-                if (enFilas.y < filaPorTier.get(t).getY() + filaPorTier.get(t).getHeight()) {
-                    return t;
+            Tier ultimo = null;
+            for (Map.Entry<Tier, JPanel> e : filaPorTier.entrySet()) {
+                ultimo = e.getKey();
+                if (enFilas.y < e.getValue().getY() + e.getValue().getHeight()) {
+                    return ultimo;
                 }
             }
-            return tiers[tiers.length - 1];
+            return ultimo;
         }
 
         /**

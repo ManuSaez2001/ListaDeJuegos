@@ -138,6 +138,32 @@ public final class Tema {
         return lbl;
     }
 
+    /**
+     * Negro o blanco: el que mas contraste tenga sobre 'fondo' (luminancia relativa de WCAG).
+     * Para el texto sobre el color de un tier, que elige el usuario.
+     */
+    public static Color textoSobre(Color fondo) {
+        double l = luminancia(fondo);
+        double contrasteNegro = (l + 0.05) / 0.05;
+        double contrasteBlanco = 1.05 / (l + 0.05);
+        return contrasteNegro >= contrasteBlanco ? Color.BLACK : Color.WHITE;
+    }
+
+    private static double luminancia(Color c) {
+        return 0.2126 * canalLineal(c.getRed()) + 0.7152 * canalLineal(c.getGreen())
+                + 0.0722 * canalLineal(c.getBlue());
+    }
+
+    private static double canalLineal(int valor) {
+        double v = valor / 255.0;
+        return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    }
+
+    /** Texto del usuario (p. ej. el nombre de un tier) listo para ir dentro de una etiqueta HTML. */
+    public static String escaparHtml(String texto) {
+        return texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+    }
+
     /** Titulo de seccion / valor destacado. */
     public static JLabel titulo(String texto) {
         JLabel lbl = new JLabel(texto);

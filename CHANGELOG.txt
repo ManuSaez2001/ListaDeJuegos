@@ -17,6 +17,15 @@ y conserva el resto.
 - Platinado / 100%: check en el formulario, trofeo en la portada de la
   tier list (también en la imagen exportada) y fila en la ficha del juego.
 - No se pueden repetir nombres de juego dentro de una lista.
+- Tiers personalizables por lista: añadir, renombrar, cambiar el color de la
+  etiqueta (paleta o color personalizado), mover y eliminar (sus juegos pasan
+  al tier que elijas). Clic en la etiqueta del tier para editarlo. Entre 1 y
+  12 tiers, nombres de hasta 30 caracteres sin repetir.
+- Las listas existentes se pasan solas al nuevo formato la primera vez que se
+  abren; el archivo original queda como <nombre>_listfile.v1.json. Una lista
+  ya convertida no se puede abrir con versiones anteriores.
+- El texto de la etiqueta del tier se pone en negro o blanco según su color y
+  la letra se ajusta a los nombres largos.
 
 ----------------------------------------
  2.1.0

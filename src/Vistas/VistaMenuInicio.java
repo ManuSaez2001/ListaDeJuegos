@@ -3,6 +3,7 @@ package Vistas;
 import Controladores.ListaController;
 import Controladores.VistaLista;
 import Modelo.Juego;
+import Modelo.Tier;
 import com.formdev.flatlaf.util.SystemFileChooser;
 
 import java.awt.BasicStroke;
@@ -706,6 +707,7 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
             txtPlatinado.setText("-");
             txtPlatinado.setIcon(null);
             pildoraTier.setText("-");
+            pildoraTier.setColorTier(null);
             txtRank.setText("-");
             portada.setImagen(null);
             return;
@@ -715,7 +717,9 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
                 ? new SimpleDateFormat("dd/MM/yyyy").format(j.getEndDate()) : "Sin fecha");
         txtPlatinado.setText(j.isPlatinado() ? "Sí" : "No");
         txtPlatinado.setIcon(j.isPlatinado() ? InsigniaPlatino.icono(24) : null);
-        pildoraTier.setText(j.getTier().getNombre());
+        Tier tier = controller.getTierDe(j);
+        pildoraTier.setText(tier == null ? "-" : tier.getNombre());
+        pildoraTier.setColorTier(tier == null ? null : Color.decode(tier.getColor()));
         pildoraTier.revalidate();
         txtRank.setText(String.valueOf(controller.getGameRank(j)));
         BufferedImage img = cargarImagen(j.getRutaImagenAbsoluta());

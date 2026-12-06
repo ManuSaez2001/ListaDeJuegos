@@ -25,7 +25,7 @@ public class VistaEditarJuego extends VistaFormularioJuego {
 
     private void cargarDatosJuego() {
         txtNombre.setText(juego.getName());
-        slcTier.setSelectedIndex(juego.getTier().ordinal());
+        slcTier.setSelectedItem(controller.getTierDe(juego));
         txtRank.setText(String.valueOf(controller.getGameRank(juego)));
         selFecha.setFecha(ListaController.aLocalDate(juego.getEndDate()));
         chkPlatinado.setSelected(juego.isPlatinado());

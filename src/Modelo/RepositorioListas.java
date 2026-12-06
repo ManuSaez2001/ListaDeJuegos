@@ -1,7 +1,6 @@
 package Modelo;
 
-// Ajusta los imports de Generador y ListaDTO segun tus paquetes.
-import DTO.ListaDTO;
+import DTO.ListaManager;
 import Json.Generador;
 
 import java.io.IOException;
@@ -93,7 +92,7 @@ public class RepositorioListas {
             throw new IOException("Ya existe una lista llamada \"" + n + "\"");
         }
         Files.createDirectories(raiz);
-        Generador.actualizarListaEnJson(new ListaDTO(), ruta.toString());
+        Generador.actualizarListaEnJson(ListaManager.dtoVacio(), ruta.toString());
         return ruta;
     }
 

@@ -3,6 +3,7 @@ package Vistas;
 import Controladores.IVistaRegistrarJuego;
 import Controladores.ListaController;
 import Modelo.RutasImagenes;
+import Modelo.Tier;
 import com.formdev.flatlaf.util.SystemFileChooser;
 
 import java.awt.BorderLayout;
@@ -53,7 +54,7 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
     protected final ListaController controller;
 
     protected final JTextField txtNombre = campoTexto("Nombre del juego", null);
-    protected final JComboBox<String> slcTier = combo();
+    protected final JComboBox<Tier> slcTier = combo();
     protected final JTextField txtRank = campoTexto("1", null);
     protected final SelectorFecha selFecha = new SelectorFecha();
     protected final JCheckBox chkPlatinado = new JCheckBox("Completado al 100%");
@@ -77,7 +78,7 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
         super(parent, titulo, modal);
         this.controller = controller;
         controller.setVistaRegJuego(this);
-        for (String tier : controller.ObtenerTiers()) {
+        for (Tier tier : controller.ObtenerTiers()) {
             slcTier.addItem(tier);
         }
         construirUI(titulo, textoGuardar, glifoGuardar, conRanking);

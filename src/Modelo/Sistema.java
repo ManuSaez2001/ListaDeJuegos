@@ -65,19 +65,110 @@ public class Sistema {
             throw new FormatException("El nombre del juego no puede estar vacio");
         }
         validarNombreLibre(name, null);
+        validarTier(tier);
         Path archivo = RutasImagenes.resolver(imageRoute);
         // Sin imagen se guarda "" y las vistas muestran el placeholder
         String rutaNueva = archivo == null ? "" : copiarImagenADirectorio(archivo, name, null);
-        Juego nuevoJuego = new Juego(name,tier,rutaNueva,endDate,platinado);
+        Juego nuevoJuego = new Juego(name,tier.getId(),rutaNueva,endDate,platinado);
         lista.registrarJuego(nuevoJuego);
         guardarDatos();
     }
-    public ArrayList<String> getTiers(){
-        ArrayList<String> resultado = new ArrayList<>();
-        for(Tier tier: Tier.values()){
-            resultado.add(tier.getNombre());
+    /** Los tiers de la lista abierta, del mejor al peor. */
+    public List<Tier> getTiers(){
+        return lista.getTiers();
+    }
+
+    /** El tier en el que esta el juego (de la lista abierta). */
+    public Tier getTierDe(Juego juego){
+        return lista.getTierDe(juego);
+    }
+
+    private void validarTier(Tier tier) throws FormatException {
+        if (tier == null || !tier.equals(lista.getTier(tier.getId()))) {
+            throw new FormatException("Elige un tier de la lista");
         }
-        return resultado;
+    }
+
+    // ------------------------------------------------------------------
+    //  Edicion de tiers (de la lista abierta). Igual que con los juegos:
+    //  FormatException = datos invalidos, no cambio nada; IOException = el
+    //  cambio quedo hecho pero no se pudo guardar el archivo.
+    // ------------------------------------------------------------------
+
+    /** Agrega un tier vacio en la posicion 'indice' (0 = el mejor; un indice grande, al final) y lo devuelve. */
+    public Tier agregarTier(String nombre, String color, int indice) throws FormatException, IOException {
+        validarListaAbierta();
+        if (lista.getTiers().size() >= Lista.MAX_TIERS) {
+            throw new FormatException("Una lista puede tener como mucho " + Lista.MAX_TIERS + " tiers");
+        }
+        String limpio = validarDatosTier(nombre, color, null);
+        Tier nuevo = lista.agregarTier(limpio, color, indice);
+        guardarDatos();
+        return nuevo;
+    }
+
+    /** Cambia el nombre y el color de un tier. */
+    public void editarTier(Tier tier, String nombre, String color) throws FormatException, IOException {
+        validarListaAbierta();
+        validarTier(tier);
+        String limpio = validarDatosTier(nombre, color, tier);
+        lista.editarTier(tier, limpio, color);
+        guardarDatos();
+    }
+
+    /** Lleva el tier a la posicion 'indice' (0 = el mejor). */
+    public void moverTier(Tier tier, int indice) throws FormatException, IOException {
+        validarListaAbierta();
+        validarTier(tier);
+        lista.moverTier(tier, indice);
+        guardarDatos();
+    }
+
+    /**
+     * Elimina un tier y pasa sus juegos al final de 'destino' (null solo si esta vacio).
+     * No se puede eliminar el unico tier de la lista.
+     */
+    public void eliminarTier(Tier tier, Tier destino) throws FormatException, IOException {
+        validarListaAbierta();
+        validarTier(tier);
+        if (lista.getTiers().size() == 1) {
+            throw new FormatException("La lista necesita al menos un tier");
+        }
+        if (!lista.getLista(tier).isEmpty()) {
+            if (destino == null) {
+                throw new FormatException("Elige a que tier pasan sus juegos");
+            }
+            validarTier(destino);
+            if (destino.equals(tier)) {
+                throw new FormatException("Los juegos tienen que pasar a otro tier");
+            }
+        }
+        lista.eliminarTier(tier, destino);
+        guardarDatos();
+    }
+
+    private void validarListaAbierta() throws FormatException {
+        if (nombreLista == null) {
+            throw new FormatException("No hay ninguna lista abierta");
+        }
+    }
+
+    /** Valida nombre (no vacio, largo maximo, unico en la lista) y color; devuelve el nombre sin espacios de mas. */
+    private String validarDatosTier(String nombre, String color, Tier excepto) throws FormatException {
+        String limpio = nombre == null ? "" : nombre.strip().replaceAll("\\s+", " ");
+        if (limpio.isEmpty()) {
+            throw new FormatException("El nombre del tier no puede estar vacio");
+        }
+        if (limpio.length() > Tier.MAX_NOMBRE) {
+            throw new FormatException("El nombre del tier puede tener como mucho " + Tier.MAX_NOMBRE + " caracteres");
+        }
+        if (lista.existeNombreTier(limpio, excepto)) {
+            throw new FormatException("Ya existe un tier llamado \"" + limpio + "\" en esta lista");
+        }
+        if (!Tier.esColorValido(color)) {
+            throw new FormatException("El color no es valido (se espera #RRGGBB)");
+        }
+        return limpio;
     }
 
     // ------------------------------------------------------------------
@@ -137,16 +228,34 @@ public class Sistema {
             guardarDatos();
         }
         // 3) Cambiar el contenido.
+        boolean formatoViejo = ListaManager.esFormatoViejo(dto);
+        if(formatoViejo){
+            // Antes de pasarla al formato actual se deja el archivo original intacto al lado
+            copiarFormatoViejo(ruta);
+        }
         lista.limpiar();
         ListaManager.fromDTOToLista(dto, lista);
-        lista.unificarInstancias();
         nombreLista = nombre;
         rutaActual = ruta;
-        if(migrarRutasImagenes()){
+        if(migrarRutasImagenes() || formatoViejo){
             guardarDatos();
         }
         repositorio.setUltimaLista(nombre);
         lista.avisar(Lista.Eventos.nuevoJuego);
+    }
+
+    /**
+     * Copia "<nombre>_listfile.json" del formato anterior a "<nombre>_listfile.v1.json" (si
+     * ya existe una no se pisa: es la de la primera migracion). Ese nombre no termina en el
+     * sufijo de las listas, asi que no aparece como otra lista.
+     */
+    private static void copiarFormatoViejo(Path ruta) throws IOException {
+        String archivo = ruta.getFileName().toString();
+        String base = archivo.endsWith(".json") ? archivo.substring(0, archivo.length() - ".json".length()) : archivo;
+        Path copia = ruta.resolveSibling(base + ".v1.json");
+        if (!Files.exists(copia)) {
+            Files.copy(ruta, copia);
+        }
     }
 
     private static String mensajeListaDanada(String nombre, Path ruta) {
@@ -219,6 +328,7 @@ public class Sistema {
             throw new FormatException("El nombre del juego no puede estar vacio");
         }
         validarNombreLibre(name, juegoOg);
+        validarTier(tierReal);
 
         String rutaNueva = juegoOg.getImage();
         // Se comparan rutas absolutas: la guardada es relativa y la de la vista puede no serlo

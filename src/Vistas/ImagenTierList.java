@@ -17,11 +17,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 
 import static Vistas.Tema.FONDO;
 import static Vistas.Tema.TEXTO;
 import static Vistas.Tema.TEXTO_SECUNDARIO;
 import static Vistas.Tema.fuente;
+import static Vistas.Tema.textoSobre;
 
 /**
  * Imagen de la tier list completa (todas las filas, no solo lo visible) con un ancho fijo,
@@ -35,28 +37,31 @@ final class ImagenTierList {
     private static final int MARGEN = 20;
     private static final int ALTO_CABECERA = 56;
     private static final int SEPARACION_FILAS = 6;
-    private static final int PADDING_ETIQUETA = 10;
+    /** Margen horizontal del nombre dentro de la etiqueta del tier (tambien en la tier list). */
+    static final int PADDING_ETIQUETA = 10;
+    private static final int TAMANO_NOMBRE = 20;
+    private static final int TAMANO_MINIMO_NOMBRE = 13;
 
     private ImagenTierList() {
     }
 
     /**
      * @param titulo  texto de la cabecera (p. ej. el nombre de la lista)
-     * @param portadas portadas de cada tier, en orden, ya escaladas a 'altoPortada'
+     * @param portadas una fila por tier, en el orden de la lista (el mapa tiene que mantener el
+     *                 orden, p. ej. LinkedHashMap), con sus portadas ya escaladas a 'altoPortada'
      */
-    static BufferedImage dibujar(String titulo, Map<Tier, List<BufferedImage>> portadas,
-            Map<Tier, Color> colores, Color fondoFila,
+    static BufferedImage dibujar(String titulo, Map<Tier, List<BufferedImage>> portadas, Color fondoFila,
             int anchoEtiqueta, int separacionEtiqueta, int altoPortada, int separacion) {
         Objects.requireNonNull(portadas, "portadas");
         int anchoPortadas = ANCHO - 2 * MARGEN - anchoEtiqueta - separacionEtiqueta;
         int altoMinimo = altoPortada + 10;
 
         // Primero se mide cada fila para saber el alto total
-        Tier[] tiers = Tier.values();
-        int[] altos = new int[tiers.length];
+        List<Tier> tiers = new ArrayList<>(portadas.keySet());
+        int[] altos = new int[tiers.size()];
         int total = MARGEN + ALTO_CABECERA;
-        for (int i = 0; i < tiers.length; i++) {
-            altos[i] = Math.max(altoMinimo, distribuir(null, portadas.get(tiers[i]), 0, 0, anchoPortadas, separacion));
+        for (int i = 0; i < tiers.size(); i++) {
+            altos[i] = Math.max(altoMinimo, distribuir(null, portadas.get(tiers.get(i)), 0, 0, anchoPortadas, separacion));
             total += altos[i] + SEPARACION_FILAS;
         }
         total += MARGEN - SEPARACION_FILAS;
@@ -75,11 +80,13 @@ final class ImagenTierList {
 
             int y = MARGEN + ALTO_CABECERA;
             int xPortadas = MARGEN + anchoEtiqueta + separacionEtiqueta;
-            for (int i = 0; i < tiers.length; i++) {
-                Tier tier = tiers[i];
-                g.setColor(colores.get(tier));
+            for (int i = 0; i < tiers.size(); i++) {
+                Tier tier = tiers.get(i);
+                Color fondo = Color.decode(tier.getColor());
+                g.setColor(fondo);
                 g.fillRect(MARGEN, y, anchoEtiqueta, altos[i]);
-                dibujarNombre(g, tier.getNombre(), MARGEN, y, anchoEtiqueta, altos[i]);
+                g.setColor(textoSobre(fondo));
+                dibujarNombre(g, tier.getNombre(), MARGEN, y, anchoEtiqueta, altos[i], altoMinimo);
                 g.setColor(fondoFila);
                 g.fillRect(xPortadas, y, anchoPortadas, altos[i]);
                 distribuir(g, portadas.get(tier), xPortadas, y, anchoPortadas, separacion);
@@ -121,13 +128,13 @@ final class ImagenTierList {
         g.drawString(detalle, ANCHO - MARGEN - fmDetalle.stringWidth(detalle), base);
     }
 
-    /** Nombre del tier centrado, en negro bold 20, partido en lineas si no entra. */
-    private static void dibujarNombre(Graphics2D g, String nombre, int x, int y, int ancho, int alto) {
-        Font f = fuente(Font.BOLD, 20);
-        FontMetrics fm = g.getFontMetrics(f);
-        List<String> lineas = partir(nombre, fm, ancho - 2 * PADDING_ETIQUETA);
-        g.setFont(f);
-        g.setColor(Color.BLACK);
+    /** Nombre del tier centrado, en el color ya puesto en 'g' (ver ajustarNombre). */
+    private static void dibujarNombre(Graphics2D g, String nombre, int x, int y, int ancho, int alto,
+                                      int altoMinimo) {
+        NombreTier ajustado = ajustarNombre(nombre, g::getFontMetrics, ancho, altoMinimo);
+        FontMetrics fm = g.getFontMetrics(ajustado.fuente());
+        List<String> lineas = ajustado.lineas();
+        g.setFont(ajustado.fuente());
         int yLinea = y + (alto - lineas.size() * fm.getHeight()) / 2 + fm.getAscent();
         for (String linea : lineas) {
             g.drawString(linea, x + (ancho - fm.stringWidth(linea)) / 2, yLinea);
@@ -135,10 +142,57 @@ final class ImagenTierList {
         }
     }
 
+    /** Fuente y lineas con las que se escribe el nombre de un tier en su etiqueta. */
+    record NombreTier(Font fuente, List<String> lineas) {
+    }
+
+    /**
+     * Nombre de un tier para una etiqueta de 'ancho' x 'alto' px (con PADDING_ETIQUETA a los
+     * lados): bold 20 partido por espacios; si una palabra no entra entera o las lineas no
+     * caben en el alto, se prueba con letra mas chica (hasta TAMANO_MINIMO_NOMBRE). Solo si ni
+     * asi entra, se parten las palabras por caracteres. La usan la tier list y la imagen
+     * exportada, asi se ven igual.
+     */
+    static NombreTier ajustarNombre(String nombre, Function<Font, FontMetrics> medir, int ancho, int alto) {
+        int util = ancho - 2 * PADDING_ETIQUETA;
+        for (int tamano = TAMANO_NOMBRE; tamano >= TAMANO_MINIMO_NOMBRE; tamano--) {
+            Font f = fuente(Font.BOLD, tamano);
+            FontMetrics fm = medir.apply(f);
+            boolean palabrasEnteras = true;
+            for (String palabra : nombre.strip().split("\\s+")) {
+                palabrasEnteras &= fm.stringWidth(palabra) <= util;
+            }
+            List<String> lineas = partir(nombre, fm, util);
+            if (palabrasEnteras && lineas.size() * fm.getHeight() <= alto) {
+                return new NombreTier(f, lineas);
+            }
+        }
+        Font f = fuente(Font.BOLD, TAMANO_MINIMO_NOMBRE);
+        return new NombreTier(f, partir(nombre, medir.apply(f), util));
+    }
+
+    /**
+     * Parte 'texto' en lineas de como mucho 'ancho' px: por espacios y, si una palabra sola no
+     * entra, por caracteres.
+     */
     private static List<String> partir(String texto, FontMetrics fm, int ancho) {
         List<String> lineas = new ArrayList<>();
         StringBuilder actual = new StringBuilder();
-        for (String palabra : texto.split(" ")) {
+        for (String entera : texto.strip().split("\\s+")) {
+            String palabra = entera;
+            // Los trozos que no entran ni solos en una linea van en lineas propias
+            while (fm.stringWidth(palabra) > ancho && palabra.length() > 1) {
+                if (actual.length() > 0) {
+                    lineas.add(actual.toString());
+                    actual.setLength(0);
+                }
+                int corte = palabra.length() - 1;
+                while (corte > 1 && fm.stringWidth(palabra.substring(0, corte)) > ancho) {
+                    corte--;
+                }
+                lineas.add(palabra.substring(0, corte));
+                palabra = palabra.substring(corte);
+            }
             String prueba = actual.length() == 0 ? palabra : actual + " " + palabra;
             if (actual.length() > 0 && fm.stringWidth(prueba) > ancho) {
                 lineas.add(actual.toString());

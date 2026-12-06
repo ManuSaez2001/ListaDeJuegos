@@ -159,7 +159,8 @@ final class DialogoNombreLista extends JDialog {
         dispose();
     }
 
-    private static void agregar(JPanel panel, JComponent c, int espacioDebajo) {
+    /** Agrega 'c' alineado a la izquierda y deja 'espacioDebajo' px. Tambien lo usa DialogoTier. */
+    static void agregar(JPanel panel, JComponent c, int espacioDebajo) {
         c.setAlignmentX(Component.LEFT_ALIGNMENT);
         panel.add(c);
         if (espacioDebajo > 0) {
@@ -167,7 +168,8 @@ final class DialogoNombreLista extends JDialog {
         }
     }
 
-    private static JPanel separador() {
+    /** Linea de 1 px en BORDE. */
+    static JPanel separador() {
         JPanel linea = new JPanel();
         linea.setBackground(BORDE);
         linea.setBorder(BorderFactory.createEmptyBorder());
