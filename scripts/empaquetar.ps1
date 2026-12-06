@@ -7,6 +7,9 @@
     instalado para usarla. Las listas (*_listfile.json) y la carpeta imgs\ se guardan junto al .exe,
     asi que la carpeta debe estar en un lugar con permisos de escritura (no en Program Files).
 
+    Ademas genera dist\ListaDeJuegos-<version>.zip con SOLO el programa (sin listas ni imgs\):
+    es el archivo para compartir la app con otra persona.
+
     Si dist\ListaDeJuegos ya existe solo se reemplazan los archivos del programa (el .exe, app\ y
     runtime\): los datos del usuario que haya dentro se conservan.
 
@@ -106,11 +109,11 @@ $jar = Buscar-HerramientaJdk "jar"
 $jdeps = Buscar-HerramientaJdk "jdeps"
 $jpackage = Buscar-HerramientaJdk "jpackage"
 
-Write-Host "1/6 Limpiando build\empaquetado"
+Write-Host "1/7 Limpiando build\empaquetado"
 if (Test-Path $build) { Remove-Item -Recurse -Force $build }
 New-Item -ItemType Directory -Force $clases, $entrada | Out-Null
 
-Write-Host "2/6 Compilando"
+Write-Host "2/7 Compilando"
 $librerias = Get-ChildItem (Join-Path $raiz "lib\CopyLibs") -Filter *.jar
 $fuentes = Get-ChildItem (Join-Path $raiz "src") -Recurse -Filter *.java | ForEach-Object { $_.FullName }
 $listaFuentes = Join-Path $build "fuentes.txt"
@@ -119,13 +122,13 @@ $fuentes | ForEach-Object { '"' + ($_ -replace '\\', '/') + '"' } | Set-Content 
 $classpath = ($librerias | ForEach-Object { $_.FullName }) -join ';'
 Invocar $javac @('--release', '21', '-encoding', 'UTF-8', '-nowarn', '-d', $clases, '-cp', $classpath, "@$listaFuentes")
 
-Write-Host "3/6 Creando $Nombre.jar"
+Write-Host "3/7 Creando $Nombre.jar"
 $jarPrincipal = Join-Path $entrada "$Nombre.jar"
 Invocar $jar @('--create', '--file', $jarPrincipal, '--main-class', $ClasePrincipal,
     '-C', $clases, '.', '-C', (Join-Path $raiz "resources"), '.')
 $librerias | Copy-Item -Destination $entrada
 
-Write-Host "4/6 Calculando los modulos de Java necesarios"
+Write-Host "4/7 Calculando los modulos de Java necesarios"
 $jars = Get-ChildItem $entrada -Filter *.jar | ForEach-Object { $_.FullName }
 $modulos = (& $jdeps --print-module-deps --ignore-missing-deps --multi-release 21 @jars | Out-String).Trim()
 if ($LASTEXITCODE -ne 0 -or -not $modulos) { throw "jdeps no pudo calcular los modulos" }
@@ -135,7 +138,7 @@ if ($LASTEXITCODE -ne 0 -or -not $modulos) { throw "jdeps no pudo calcular los m
 $modulos = "$modulos,jdk.unsupported,jdk.localedata,jdk.charsets"
 Write-Host "    $modulos"
 
-Write-Host "5/6 Generando icono y ejecutable (jpackage)"
+Write-Host "5/7 Generando icono y ejecutable (jpackage)"
 Crear-Icono (Join-Path $raiz "resources\images\icon.png") $icono
 Invocar $jpackage @(
     '--type', 'app-image',
@@ -152,8 +155,10 @@ Invocar $jpackage @(
     '--jlink-options', '--strip-debug --no-man-pages --no-header-files --strip-native-commands --include-locales=es,en'
 )
 
-Write-Host "6/6 Copiando a dist\$Nombre (los datos del usuario no se tocan)"
+Write-Host "6/7 Copiando a dist\$Nombre (los datos del usuario no se tocan)"
 $nuevo = Join-Path $paquete $Nombre
+# El changelog va junto al .exe (y por tanto tambien en el zip)
+Copy-Item (Join-Path $raiz "CHANGELOG.txt") $nuevo
 New-Item -ItemType Directory -Force $destino | Out-Null
 foreach ($item in Get-ChildItem $nuevo) {
     $enDestino = Join-Path $destino $item.Name
@@ -161,5 +166,15 @@ foreach ($item in Get-ChildItem $nuevo) {
     Copy-Item -Recurse $item.FullName $destino
 }
 
-$tamano = (Get-ChildItem -Recurse $destino -File | Measure-Object Length -Sum).Sum / 1MB
-Write-Host ("Listo: {0}\{1}.exe ({2:N0} MB)" -f $destino, $Nombre, $tamano)
+Write-Host "7/7 Creando el zip para compartir (sin datos del usuario)"
+# Se comprime la salida de jpackage, no dist\$Nombre: esa puede tener las listas e imgs\ de quien empaqueta
+$zip = Join-Path $raiz "dist\$Nombre-$Version.zip"
+if (Test-Path $zip) { Remove-Item -Force $zip }
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[System.IO.Compression.ZipFile]::CreateFromDirectory($nuevo, $zip,
+    [System.IO.Compression.CompressionLevel]::Optimal, $true)
+
+$tamanoPrograma = (Get-ChildItem -Recurse $nuevo -File | Measure-Object Length -Sum).Sum / 1MB
+$tamanoZip = (Get-Item $zip).Length / 1MB
+Write-Host ("Listo: {0}\{1}.exe (programa {2:N0} MB)" -f $destino, $Nombre, $tamanoPrograma)
+Write-Host ("Para compartir: {0} ({1:N0} MB)" -f $zip, $tamanoZip)

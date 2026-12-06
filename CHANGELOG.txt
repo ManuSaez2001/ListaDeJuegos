@@ -1,0 +1,59 @@
+========================================
+  LISTA DE JUEGOS - CHANGELOG
+========================================
+
+Para usarla: descomprime la carpeta donde quieras y abre ListaDeJuegos.exe
+(no hace falta instalar Java). Tus listas e imágenes se guardan en esa
+misma carpeta; para actualizar, reemplaza ListaDeJuegos.exe, app\ y runtime\
+y conserva el resto.
+
+----------------------------------------
+ Próxima versión
+----------------------------------------
+- Fecha de finalización opcional, con calendario para elegirla. Al escribirla
+  solo se admiten números y las barras se ponen solas.
+- Los nombres de juego admiten cualquier carácter (: ? / ...); antes algunos
+  impedían guardar la portada.
+- Platinado / 100%: check en el formulario, trofeo en la portada de la
+  tier list (también en la imagen exportada) y fila en la ficha del juego.
+- No se pueden repetir nombres de juego dentro de una lista.
+
+----------------------------------------
+ 2.1.0
+----------------------------------------
+- Eliminar lista: botón con icono de papelera junto a "Importar lista", con
+  confirmación. La lista, su copia de seguridad y las portadas que no usa
+  otra lista van a la papelera de reciclaje (se pueden recuperar).
+- Nuevos diálogos de nombre de lista (nueva, primera lista, migrar,
+  importar): los errores se muestran en el mismo diálogo.
+- Portadas: se pueden arrastrar al formulario o pegar con Ctrl+V (archivo
+  copiado o "Copiar imagen" del navegador).
+- Importar arrastrando: soltar un .json de lista en la ventana pregunta si
+  importarlo; si no es una lista avisa con un error.
+
+----------------------------------------
+ 1.5.0
+----------------------------------------
+- Varias listas: crear, cambiar entre ellas e importar (se guarda una copia
+  propia). La lista.json de la 1.0 se migra automáticamente al abrir.
+- Nuevo diseño oscuro en todas las ventanas, buscador de juegos y portada
+  con placeholder para los juegos sin imagen.
+- Tier List integrada como pestaña: carga en segundo plano, se reacomoda
+  con el tamaño de la ventana y permite arrastrar juegos entre tiers.
+- Exportar la tier list completa como imagen (copiar o guardar PNG).
+- Imágenes WebP, además de PNG y JPG.
+- Datos más seguros: guardado automático al registrar/editar/eliminar,
+  copia de seguridad (.bak) de cada lista y avisos claros ante errores.
+  Al cerrar, si no se puede guardar, pregunta antes de salir.
+- Ya no se pisan ni se borran portadas que usa otra lista.
+- App portable (.exe con Java incluido); los datos quedan junto al .exe.
+- Corregido: la tier list no se acomodaba al achicar o maximizar la ventana.
+
+----------------------------------------
+ 1.0.0
+----------------------------------------
+- Lanzamiento.
+- Registrar, editar y eliminar juegos (nombre, tier, ranking dentro de la
+  tier, fecha de finalización e imagen PNG/JPG).
+- Lista de juegos con detalle de cada uno.
+- Vista de Tier List.
