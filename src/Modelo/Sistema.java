@@ -59,15 +59,16 @@ public class Sistema {
      * Registra el juego y guarda la lista en el acto. FormatException: datos invalidos (no se
      * registro nada). IOException: el juego quedo registrado pero no se pudo guardar el archivo.
      */
-    public void registrarJuego(String name, Tier tier, String imageRoute, Date endDate)
+    public void registrarJuego(String name, Tier tier, String imageRoute, Date endDate, boolean platinado)
             throws FormatException, IOException {
         if(name == null || name.isBlank()){
             throw new FormatException("El nombre del juego no puede estar vacio");
         }
+        validarNombreLibre(name, null);
         Path archivo = RutasImagenes.resolver(imageRoute);
         // Sin imagen se guarda "" y las vistas muestran el placeholder
         String rutaNueva = archivo == null ? "" : copiarImagenADirectorio(archivo, name, null);
-        Juego nuevoJuego = new Juego(name,tier,rutaNueva,endDate);
+        Juego nuevoJuego = new Juego(name,tier,rutaNueva,endDate,platinado);
         lista.registrarJuego(nuevoJuego);
         guardarDatos();
     }
@@ -194,6 +195,12 @@ public class Sistema {
         borrarImagenSiNoSeUsa(imagen, juego);
     }
 
+    private void validarNombreLibre(String name, Juego excepto) throws FormatException {
+        if (lista.existeNombre(name, excepto)) {
+            throw new FormatException("Ya existe un juego llamado \"" + name.strip() + "\" en esta lista");
+        }
+    }
+
     public void guardarDatos() throws IOException {
         if(rutaActual == null){
             return;   // todavia no hay lista abierta: no hay donde guardar
@@ -207,10 +214,11 @@ public class Sistema {
      * fallo el guardado o el borrado de la portada anterior.
      */
     public void editarJuego(String name, Tier tierReal, int rango, String imageRoute,
-                            Date fechaFin, Juego juegoOg) throws FormatException, IOException {
+                            Date fechaFin, boolean platinado, Juego juegoOg) throws FormatException, IOException {
         if (name == null || name.isBlank()) {
             throw new FormatException("El nombre del juego no puede estar vacio");
         }
+        validarNombreLibre(name, juegoOg);
 
         String rutaNueva = juegoOg.getImage();
         // Se comparan rutas absolutas: la guardada es relativa y la de la vista puede no serlo
@@ -236,7 +244,7 @@ public class Sistema {
             }
         }
 
-        lista.editarJuego(juegoOg, name, tierReal, rango - 1, rutaNueva, fechaFin);
+        lista.editarJuego(juegoOg, name, tierReal, rango - 1, rutaNueva, fechaFin, platinado);
         guardarDatos();
         borrarImagenSiNoSeUsa(aBorrar, juegoOg);
     }
@@ -388,7 +396,8 @@ public class Sistema {
         String ext = RutasImagenes.extension(origen);
         Path carpeta = RutasImagenes.carpetaImagenes();
         try {
-            Path preferido = carpeta.resolve(nombreJuego + ext).normalize();
+            // El nombre del juego puede tener : ? / ...: el archivo usa la version segura
+            Path preferido = carpeta.resolve(RutasImagenes.nombreArchivo(nombreJuego) + ext).normalize();
             if (preferido.equals(origen)) {
                 return RutasImagenes.aRelativa(preferido);   // ya esta en su sitio
             }

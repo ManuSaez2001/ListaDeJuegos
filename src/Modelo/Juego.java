@@ -15,13 +15,17 @@ public class Juego {
     private String name;
     private Tier tier;
     private String imageRoute;
+    /** Puede ser null: la fecha de finalizacion es opcional. */
     private Date endDate;
+    /** Platinado / 100%. Las listas guardadas antes no lo tienen y Gson lo deja en false. */
+    private boolean platinado;
 
-    public Juego(String name, Tier tier, String imageRoute, Date endDate) {
+    public Juego(String name, Tier tier, String imageRoute, Date endDate, boolean platinado) {
         this.name = name;
         this.tier = tier;
         this.imageRoute = imageRoute;
         this.endDate = endDate;
+        this.platinado = platinado;
     }
 
     public String getName() {
@@ -46,6 +50,10 @@ public class Juego {
         return endDate;
     }
 
+    public boolean isPlatinado() {
+        return platinado;
+    }
+
     void setName(String name) {
         this.name = name;
     }
@@ -60,6 +68,10 @@ public class Juego {
 
     void setEndDate(Date endDate) {
         this.endDate = endDate;
+    }
+
+    void setPlatinado(boolean platinado) {
+        this.platinado = platinado;
     }
 
     @Override

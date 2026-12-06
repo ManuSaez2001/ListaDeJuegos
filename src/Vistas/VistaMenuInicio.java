@@ -69,6 +69,7 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
     private PortadaPanel portada;
     private JLabel txtNombre;
     private JLabel txtFechaFin;
+    private JLabel txtPlatinado;
     private JLabel txtRank;
     private PildoraLabel pildoraTier;
     private BotonRedondo btnRegistrarJuego;
@@ -271,6 +272,11 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         txtFechaFin.setFont(new Font(FUENTE, Font.PLAIN, 22));
         txtFechaFin.setForeground(TEXTO);
 
+        txtPlatinado = new JLabel("-");
+        txtPlatinado.setFont(new Font(FUENTE, Font.PLAIN, 22));
+        txtPlatinado.setForeground(TEXTO);
+        txtPlatinado.setIconTextGap(10);
+
         pildoraTier = new PildoraLabel("-");
 
         txtRank = new JLabel("-");
@@ -279,8 +285,9 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
 
         agregarFila(info, 0, "Nombre:", txtNombre);
         agregarFila(info, 1, "Finalizado en:", txtFechaFin);
-        agregarFila(info, 2, "Tier:", pildoraTier);
-        agregarFila(info, 3, "Ranking:", txtRank);
+        agregarFila(info, 2, "Platinado:", txtPlatinado);
+        agregarFila(info, 3, "Tier:", pildoraTier);
+        agregarFila(info, 4, "Ranking:", txtRank);
         sur.add(info);
         sur.add(javax.swing.Box.createVerticalStrut(10));
 
@@ -696,6 +703,8 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         if (j == null) {
             txtNombre.setText("-");
             txtFechaFin.setText("-");
+            txtPlatinado.setText("-");
+            txtPlatinado.setIcon(null);
             pildoraTier.setText("-");
             txtRank.setText("-");
             portada.setImagen(null);
@@ -703,7 +712,9 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         }
         txtNombre.setText(j.getName());
         txtFechaFin.setText(j.getEndDate() != null
-                ? new SimpleDateFormat("dd/MM/yyyy").format(j.getEndDate()) : "-");
+                ? new SimpleDateFormat("dd/MM/yyyy").format(j.getEndDate()) : "Sin fecha");
+        txtPlatinado.setText(j.isPlatinado() ? "Sí" : "No");
+        txtPlatinado.setIcon(j.isPlatinado() ? InsigniaPlatino.icono(24) : null);
         pildoraTier.setText(j.getTier().getNombre());
         pildoraTier.revalidate();
         txtRank.setText(String.valueOf(controller.getGameRank(j)));

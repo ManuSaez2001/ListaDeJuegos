@@ -7,7 +7,9 @@ import com.formdev.flatlaf.util.SystemFileChooser;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Frame;
 import java.awt.GridBagConstraints;
@@ -20,12 +22,14 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.imageio.ImageIO;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
@@ -51,7 +55,8 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
     protected final JTextField txtNombre = campoTexto("Nombre del juego", null);
     protected final JComboBox<String> slcTier = combo();
     protected final JTextField txtRank = campoTexto("1", null);
-    protected final JTextField txtFecha = campoTexto("dd/MM/yyyy", Glifo.CALENDARIO);
+    protected final SelectorFecha selFecha = new SelectorFecha();
+    protected final JCheckBox chkPlatinado = new JCheckBox("Completado al 100%");
 
     private final PortadaPanel portada = new PortadaPanel();
     private final JLabel lblArchivo = new JLabel();
@@ -79,7 +84,8 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
     }
 
     /** Llama al controlador; devuelve true si se guardo (entonces se cierra el dialogo). */
-    protected abstract boolean guardar(String nombre, Object tier, String rank, String imagen, String fecha);
+    protected abstract boolean guardar(String nombre, Object tier, String rank, String imagen,
+                                       LocalDate fecha, boolean platinado);
 
     @Override
     public void mostrarError(String error) {
@@ -122,8 +128,8 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
         SoltarArchivos.instalar(getRootPane(), "Suelta la imagen para usarla como portada",
                 this::alSoltarArchivos, this::alPegarImagen);
 
-        setSize(1000, conRanking ? 640 : 590);
-        setMinimumSize(new Dimension(900, conRanking ? 600 : 560));
+        setSize(1000, conRanking ? 700 : 650);
+        setMinimumSize(new Dimension(900, conRanking ? 660 : 620));
         setLocationRelativeTo(getParent());
         actualizarPortada();
     }
@@ -192,7 +198,21 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
         if (conRanking) {
             agregarFila(campos, fila++, "Ranking:", txtRank);
         }
-        agregarFila(campos, fila++, "Finalizado en:", txtFecha);
+        agregarFila(campos, fila++, "Finalizado en:", selFecha);
+        chkPlatinado.setFont(fuente(Font.PLAIN, 18));
+        chkPlatinado.setForeground(TEXTO);
+        chkPlatinado.setOpaque(false);
+        chkPlatinado.setFocusPainted(false);
+        chkPlatinado.setIconTextGap(10);
+        chkPlatinado.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        JLabel trofeo = new JLabel(InsigniaPlatino.icono(26));
+        trofeo.setToolTipText("Platinado / 100%");
+        JPanel filaPlatinado = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        filaPlatinado.setOpaque(false);
+        filaPlatinado.add(chkPlatinado);
+        filaPlatinado.add(Box.createHorizontalStrut(10));
+        filaPlatinado.add(trofeo);
+        agregarFila(campos, fila++, "Platinado:", filaPlatinado);
         // Relleno: empuja las filas hacia arriba
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = fila;
@@ -260,7 +280,12 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
     // =====================================================================
     private void alGuardar() {
         mostrarError(" ");
-        if (guardar(txtNombre.getText(), slcTier.getSelectedItem(), txtRank.getText(), rutaImagen, txtFecha.getText())) {
+        if (!selFecha.esValida()) {
+            mostrarError("La fecha no es valida: " + SelectorFecha.ayudaFormato());
+            return;
+        }
+        if (guardar(txtNombre.getText(), slcTier.getSelectedItem(), txtRank.getText(), rutaImagen,
+                selFecha.getFecha(), chkPlatinado.isSelected())) {
             dispose();
         }
     }

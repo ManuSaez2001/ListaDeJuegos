@@ -141,12 +141,14 @@ public class Lista extends Observable {
      * Edicion completa. 'indice' es la posicion (base 0) dentro del tier elegido;
      * si el usuario escribe rank N, pasar N - 1.
      */
-    public void editarJuego(Juego juego, String nombre, Tier tier, int indice, String imagen, Date fecha) {
+    public void editarJuego(Juego juego, String nombre, Tier tier, int indice, String imagen, Date fecha,
+                            boolean platinado) {
         getLista(juego.getTier()).remove(juego);   // se saca del tier ANTERIOR
         juego.setName(nombre);
         juego.setTier(tier);
         juego.setImage(imagen);
         juego.setEndDate(fecha);
+        juego.setPlatinado(platinado);
         insertar(juego, indice);
         avisar(Eventos.nuevoJuego);
     }
@@ -155,6 +157,21 @@ public class Lista extends Observable {
         ArrayList<Juego> destino = getLista(juego.getTier());
         int pos = Math.max(0, Math.min(indice, destino.size()));
         destino.add(pos, juego);
+    }
+
+    /**
+     * true si otro juego de la lista (distinto de 'excepto', que puede ser null) ya se llama
+     * asi, sin distinguir mayusculas ni espacios de los extremos. Los nombres son unicos:
+     * con la fecha opcional, nombre + fecha ya no basta para distinguir dos juegos.
+     */
+    public boolean existeNombre(String nombre, Juego excepto) {
+        String buscado = nombre.strip();
+        for (Juego j : juegos) {
+            if (j != excepto && j.getName() != null && j.getName().strip().equalsIgnoreCase(buscado)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public Juego buscarJuegoPorNombre(String nombre) {

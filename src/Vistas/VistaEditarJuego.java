@@ -4,7 +4,7 @@ import Controladores.ListaController;
 import Modelo.Juego;
 import java.awt.Frame;
 import java.io.File;
-import java.text.SimpleDateFormat;
+import java.time.LocalDate;
 
 /** Dialogo para editar un juego existente. */
 public class VistaEditarJuego extends VistaFormularioJuego {
@@ -18,17 +18,17 @@ public class VistaEditarJuego extends VistaFormularioJuego {
     }
 
     @Override
-    protected boolean guardar(String nombre, Object tier, String rank, String imagen, String fecha) {
-        return controller.editarJuego(nombre, tier, rank, imagen, fecha, juego);
+    protected boolean guardar(String nombre, Object tier, String rank, String imagen,
+                              LocalDate fecha, boolean platinado) {
+        return controller.editarJuego(nombre, tier, rank, imagen, fecha, platinado, juego);
     }
 
     private void cargarDatosJuego() {
         txtNombre.setText(juego.getName());
         slcTier.setSelectedIndex(juego.getTier().ordinal());
         txtRank.setText(String.valueOf(controller.getGameRank(juego)));
-        if (juego.getEndDate() != null) {
-            txtFecha.setText(new SimpleDateFormat("dd/MM/yyyy").format(juego.getEndDate()));
-        }
+        selFecha.setFecha(ListaController.aLocalDate(juego.getEndDate()));
+        chkPlatinado.setSelected(juego.isPlatinado());
         // Si la portada guardada ya no existe, el juego se edita como "sin imagen"
         String ruta = juego.getRutaImagenAbsoluta();
         setImagen(ruta != null && new File(ruta).isFile() ? ruta : "");

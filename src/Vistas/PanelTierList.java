@@ -49,6 +49,9 @@ import javax.swing.JLabel;
 import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JToolTip;
+import javax.swing.ToolTipManager;
+import javax.swing.border.EmptyBorder;
 import javax.swing.JViewport;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
@@ -58,7 +61,9 @@ import javax.swing.SwingWorker;
 import static Vistas.Tema.ACENTO;
 import static Vistas.Tema.BORDE;
 import static Vistas.Tema.HOVER_SECUNDARIO;
+import static Vistas.Tema.PANEL;
 import static Vistas.Tema.PANEL_SECUNDARIO;
+import static Vistas.Tema.TEXTO;
 import static Vistas.Tema.TEXTO_SECUNDARIO;
 import static Vistas.Tema.fuente;
 
@@ -78,6 +83,10 @@ class PanelTierList extends JPanel {
     private static final int ANCHO_ETIQUETA = 150;
     private static final Color FONDO_FILA = new Color(26, 26, 23);
     private static final int SEPARACION_ETIQUETA = 6;
+    /** Lado del trofeo de platino en la esquina de la portada (en pantalla y en la imagen exportada). */
+    private static final int LADO_INSIGNIA = 26;
+    /** Tiempo con el mouse quieto sobre una portada hasta que aparece su nombre. */
+    private static final int RETRASO_TOOLTIP_MS = 600;
     /** Pixeles que hay que mover el mouse con el click presionado para empezar a arrastrar. */
     private static final int UMBRAL_ARRASTRE = 5;
     /** Distancia al borde del scroll en la que se desplaza solo mientras se arrastra. */
@@ -105,6 +114,8 @@ class PanelTierList extends JPanel {
     private final JLabel aviso = new JLabel(" ");
     private final Timer borrarAviso = new Timer(DURACION_AVISO_MS, e -> aviso.setText(" "));
     private boolean desactualizada = true;
+    /** Hay una portada arrastrandose: ninguna portada muestra su tooltip. */
+    private boolean arrastrandoPortada;
     /** Portadas ya escaladas, por archivo (+ fecha de modificacion) o por nombre si no hay imagen. Solo EDT. */
     private final Map<String, BufferedImage> cache = new HashMap<>();
     /** Carga en curso; una recarga nueva la cancela y sus resultados se descartan. */
@@ -369,7 +380,7 @@ class PanelTierList extends JPanel {
             List<BufferedImage> l = new ArrayList<>();
             for (Component c : portadasPorTier.get(tier).getComponents()) {
                 if (c instanceof PortadaArrastrable p) {
-                    l.add(p.imagen);
+                    l.add(p.juego.isPlatinado() ? InsigniaPlatino.conInsignia(p.imagen, LADO_INSIGNIA) : p.imagen);
                 }
             }
             imagenes.put(tier, l);
@@ -446,13 +457,72 @@ class PanelTierList extends JPanel {
             super(new ImageIcon(imagen));
             this.juego = juego;
             this.imagen = imagen;
-            setToolTipText(juego.getName());
+            // Antes de setToolTipText: este listener tiene que recibir mouseEntered antes que el ToolTipManager
+            addMouseListener(RETRASO_TOOLTIP);
+            setToolTipText(juego.getName());   // registra la portada en el ToolTipManager
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             Arrastre arrastre = new Arrastre(this);
             addMouseListener(arrastre);
             addMouseMotionListener(arrastre);
         }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (juego.isPlatinado()) {
+                InsigniaPlatino.dibujarEnEsquina((Graphics2D) g, getWidth(), LADO_INSIGNIA);
+            }
+        }
+
+        @Override
+        public String getToolTipText(MouseEvent e) {
+            if (arrastrandoPortada) {
+                return null;
+            }
+            return juego.getName();
+        }
+
+        @Override
+        public JToolTip createToolTip() {
+            JToolTip tip = super.createToolTip();
+            tip.setFont(fuente(Font.BOLD, 15));
+            tip.setForeground(TEXTO);
+            tip.setBackground(PANEL);
+            tip.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(BORDE),
+                    new EmptyBorder(6, 12, 6, 12)));
+            return tip;
+        }
     }
+
+    /**
+     * Mismo retraso para todos los tooltips de portada: el hover para ver el nombre tiene que
+     * ser intencional. Swing muestra al instante el siguiente tooltip si se pasa a otro
+     * componente poco despues de cerrar uno (reshow); al entrar en una portada se reinicia ese
+     * estado (mousePressed del ToolTipManager solo cierra el tooltip y lo reinicia) y se aplica
+     * el retraso propio, que se restaura al salir para no cambiar el resto de tooltips de la app.
+     */
+    private static final MouseAdapter RETRASO_TOOLTIP = new MouseAdapter() {
+        private int retrasoAnterior = -1;
+
+        @Override
+        public void mouseEntered(MouseEvent e) {
+            ToolTipManager tooltips = ToolTipManager.sharedInstance();
+            tooltips.mousePressed(e);
+            if (retrasoAnterior < 0) {
+                retrasoAnterior = tooltips.getInitialDelay();
+            }
+            tooltips.setInitialDelay(RETRASO_TOOLTIP_MS);
+        }
+
+        @Override
+        public void mouseExited(MouseEvent e) {
+            if (retrasoAnterior >= 0) {
+                ToolTipManager.sharedInstance().setInitialDelay(retrasoAnterior);
+                retrasoAnterior = -1;
+            }
+        }
+    };
 
     /** Hueco punteado que marca donde caeria la portada al soltarla. No recibe eventos. */
     private static class Hueco extends JComponent {
@@ -562,6 +632,8 @@ class PanelTierList extends JPanel {
 
         private void empezar() {
             arrastrando = true;
+            arrastrandoPortada = true;
+            ocultarTooltip(portada);
             hueco = new Hueco(portada.getPreferredSize());
             Container padre = portada.getParent();
             padre.add(hueco, indiceEnPadre(portada));
@@ -572,13 +644,15 @@ class PanelTierList extends JPanel {
             padre.repaint();
 
             capa = SwingUtilities.getRootPane(PanelTierList.this).getLayeredPane();
-            flotante = new ImagenFlotante(portada.imagen);
+            flotante = new ImagenFlotante(portada.juego.isPlatinado()
+                    ? InsigniaPlatino.conInsignia(portada.imagen, LADO_INSIGNIA) : portada.imagen);
             capa.add(flotante, JLayeredPane.DRAG_LAYER);
             portada.setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
         }
 
         private void terminar() {
             arrastrando = false;
+            arrastrandoPortada = false;
             inicio = null;
             capa.remove(flotante);
             capa.repaint(flotante.getBounds());
@@ -589,6 +663,12 @@ class PanelTierList extends JPanel {
             portada.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             filas.revalidate();
             filas.repaint();
+        }
+
+        /** Si el tooltip ya estaba visible al empezar a arrastrar, se cierra. */
+        private void ocultarTooltip(JComponent c) {
+            ToolTipManager.sharedInstance().mouseExited(
+                    new MouseEvent(c, MouseEvent.MOUSE_EXITED, System.currentTimeMillis(), 0, 0, 0, 0, false));
         }
 
         private void moverFlotante(MouseEvent e) {

@@ -40,6 +40,9 @@ Los valores viven en `Vistas/Tema.java` y los componentes en `Vistas/` (no redef
 - **Campo de texto** (`Tema.campoTexto`, o `Tema.estilizarCampo` para uno ya creado): fondo `FONDO`, texto `TEXTO`, alto 44–48, `roundRect`, contorno `BORDE`, `placeholderText` de FlatLaf, icono opcional en `TEXTO_SECUNDARIO`.
   - Margen interior: texto a 14 px del borde (`PADDING_CAMPO`); el icono va a 12 px del borde y 10 px antes del texto. Nunca dejar texto ni iconos pegados al borde redondeado.
 - **Combo** (`Tema.combo`): mismos colores y margen que el campo (el texto se alinea con el de los campos); popup en `PANEL`, selección `ACENTO`.
+- **Fecha** (`SelectorFecha`, LGoodDatePicker): campo con el estilo de los campos de texto + botón cuadrado de 44 px con `CALENDARIO`; calendario desplegable en `PANEL`, día elegido en `ACENTO`, cuadrícula en `BORDE`. Formato `dd/MM/yyyy`; vacío = sin fecha. Escrita a mano (`MascaraFecha`): solo dígitos, las barras se ponen solas y el año puede ir con 2 dígitos (24 = 2024); al salir del campo se normaliza a `dd/MM/yyyy`. Solo fechas entre 1970 y hoy. Un texto inválido se queda tal cual en rojo (no se sustituye por otra fecha) y Guardar muestra el error.
+- **Check** (`JCheckBox`): plain 18 `TEXTO`, sin fondo, cursor mano.
+- **Trofeo de platino** (`InsigniaPlatino`): imagen `resources/images/platinum_trophy.png` (si falta, copa dibujada en color platino). En portadas va en la esquina superior derecha, 26 px sobre un círculo oscuro; en la ficha y el formulario, como icono junto al texto.
 - **PildoraLabel**: fondo `SELECCION`, borde `ACENTO`, totalmente redondeada.
 - **Separador**: línea de 1 px en `BORDE`.
 - **Fila seleccionada** de lista: fondo `SELECCION` arco 14 con barra `ACENTO` de 5 px a la izquierda.
@@ -61,6 +64,8 @@ Los valores viven en `Vistas/Tema.java` y los componentes en `Vistas/` (no redef
 - Dentro de una `TarjetaPanel` como las de la Biblioteca. Filas con fondo `26,26,23` y etiqueta del color de su tier (excepción deliberada a la paleta), texto negro bold 20, ancho 150, nombres largos en dos líneas.
 - Portadas de 110 px de alto en `PanelPortadas` (flujo con saltos de línea; la altura se ajusta al ancho de la ventana).
 - Barra superior: aviso temporal (plain 16, `TEXTO_SECUNDARIO`) a la izquierda y botones secundarios de 38 px "Copiar imagen" / "Guardar PNG" a la derecha. La imagen exportada (`ImagenTierList`) tiene ancho fijo de 1000 px, cabecera con el nombre de la lista y el número de juegos, y todas las filas (no solo lo visible).
+- Juegos platinados: trofeo en la esquina superior derecha de la portada (también en la portada arrastrada y en la imagen exportada).
+- Hover sobre una portada: tooltip con el nombre del juego (bold 15, `TEXTO` sobre `PANEL`, borde `BORDE`, padding 6/12). No aparece mientras se arrastra una portada; si estaba visible al empezar, se cierra.
 - Drag & drop: la portada sigue al mouse (85 % opaca, borde `ACENTO`), un hueco punteado `ACENTO` marca dónde caerá y las demás se corren en tiempo real; autoscroll cerca de los bordes.
 
 ## Espaciado

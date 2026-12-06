@@ -14,9 +14,8 @@ import Observador.Observable;
 import Observador.Observador;
 import java.io.File;
 import java.io.IOException;
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -45,9 +44,14 @@ public class ListaController implements Observador{
     public ArrayList<String> ObtenerTiers() {
         return sistema.getTiers();
     }
-    private Date dateParser(String date) throws ParseException{
-        SimpleDateFormat formatter = new SimpleDateFormat("dd/MM/yyyy");
-        return formatter.parse(date);
+    /** La fecha es opcional: null = sin fecha de finalizacion. */
+    private static Date aDate(LocalDate fecha) {
+        return fecha == null ? null : Date.from(fecha.atStartOfDay(ZoneId.systemDefault()).toInstant());
+    }
+
+    /** Para cargar en el formulario la fecha guardada de un juego (null si no tiene). */
+    public static LocalDate aLocalDate(Date fecha) {
+        return fecha == null ? null : fecha.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
     }
 
     /** Mensaje de error para la ruta de imagen, o null si es valida. Vacia = sin imagen (placeholder). */
@@ -64,16 +68,16 @@ public class ListaController implements Observador{
         return null;
     }
 
-    public boolean registrarJuego(String name, Object tier,String imageRoute, String date) {
+    public boolean registrarJuego(String name, Object tier, String imageRoute, LocalDate fecha, boolean platinado) {
         try{
             Tier tierReal = Tier.fromNombre((String)tier);
-            Date fechaFin = dateParser(date);
+            Date fechaFin = aDate(fecha);
             String errorImagen = validarImagen(imageRoute);
             if(errorImagen != null){
                 vistaRegJuego.mostrarError(errorImagen);
                 return false;
             }
-            sistema.registrarJuego(name, tierReal, imageRoute, fechaFin);
+            sistema.registrarJuego(name, tierReal, imageRoute, fechaFin, platinado);
             return true;
         }catch(IOException e){
             // El juego quedo registrado; se reintentara guardar al cerrar o cambiar de lista
@@ -81,8 +85,6 @@ public class ListaController implements Observador{
             return true;
         }catch(NumberFormatException e){
             vistaRegJuego.mostrarError("Por favor ingrese un numero mayor a cero");
-        }catch(ParseException e){
-            vistaRegJuego.mostrarError("Asegurese de usar el formato dd/MM/yyyy");
         }catch(FormatException e){
             vistaRegJuego.mostrarError(e.getMessage());
         }catch(Exception e){
@@ -116,20 +118,21 @@ public class ListaController implements Observador{
         sistema.guardarDatos();
     }
 
-    public boolean editarJuego(String name, Object tier, String rank,String imageRoute, String date, Juego juegoOg) {
+    public boolean editarJuego(String name, Object tier, String rank, String imageRoute, LocalDate fecha,
+                               boolean platinado, Juego juegoOg) {
         try{
             Tier tierReal = Tier.fromNombre((String)tier);
             int rango = Integer.parseInt(rank);
             if(rango < 1){   // el ranking empieza en 1 (0 daria indice -1)
                 throw new NumberFormatException();
             }
-            Date fechaFin = dateParser(date);
+            Date fechaFin = aDate(fecha);
             String errorImagen = validarImagen(imageRoute);
             if(errorImagen != null){
                 vistaRegJuego.mostrarError(errorImagen);
                 return false;
             }
-            sistema.editarJuego(name, tierReal, rango, imageRoute, fechaFin,juegoOg);
+            sistema.editarJuego(name, tierReal, rango, imageRoute, fechaFin, platinado, juegoOg);
             return true;
         }catch(IOException e){
             // Los cambios quedaron aplicados; el error es del guardado o de borrar la portada vieja
@@ -137,8 +140,6 @@ public class ListaController implements Observador{
             return true;
         }catch(NumberFormatException e){
             vistaRegJuego.mostrarError("Por favor ingrese un numero mayor a cero");
-        }catch(ParseException e){
-            vistaRegJuego.mostrarError("Asegurese de usar el formato dd/MM/yyyy");
         }catch(FormatException e){
             vistaRegJuego.mostrarError(e.getMessage());
         }catch(Exception e){

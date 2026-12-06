@@ -26,7 +26,7 @@ import java.util.List;
  *
  * - El 'rank' viejo se ignora: cada lista por tier ya se guardaba ordenada por rank,
  *   asi que se respeta ese orden y los juegos quedan al final de cada tier.
- * - Los juegos que ya existen (mismo nombre y fecha, ver Juego.equals) se omiten,
+ * - Los juegos cuyo nombre ya existe en la lista (ver Lista.existeNombre) se omiten,
  *   por lo que importar dos veces no duplica nada.
  * - Las imagenes se buscan por nombre de archivo en <carpeta del json>/imgs
  *   (no se confia en la ruta absoluta guardada) y se copian a imgsDestino.
@@ -104,7 +104,7 @@ public final class ImportadorListas {
             for (Juego viejo : tier) {
                 if (viejo == null || viejo.getTier() == null
                         || viejo.getName() == null || viejo.getName().isBlank()
-                        || lista.getJuegos().contains(viejo)) {
+                        || lista.existeNombre(viejo.getName(), null)) {
                     res.omitidos++;
                     continue;
                 }
@@ -121,7 +121,8 @@ public final class ImportadorListas {
                     }
                 }
 
-                lista.registrarJuego(new Juego(viejo.getName(), viejo.getTier(), rutaImagen, viejo.getEndDate()));
+                lista.registrarJuego(new Juego(viejo.getName(), viejo.getTier(), rutaImagen, viejo.getEndDate(),
+                        viejo.isPlatinado()));
                 res.importados++;
             }
         }
