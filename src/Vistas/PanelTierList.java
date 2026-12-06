@@ -297,6 +297,7 @@ class PanelTierList extends JPanel {
         JPopupMenu menu = new JPopupMenu();
         menu.setBackground(PANEL_SECUNDARIO);
         menu.add(itemMenu("Editar tier...", true, () -> editarTier(tier)));
+        menu.add(itemMenu("Insertar tier arriba...", controller.puedeAgregarTier(), () -> agregarTier(indice)));
         menu.add(itemMenu("Insertar tier debajo...", controller.puedeAgregarTier(), () -> agregarTier(indice + 1)));
         menu.addSeparator();
         menu.add(itemMenu("Mover arriba", indice > 0, () -> moverTier(tier, indice - 1)));
