@@ -1,7 +1,7 @@
 package Modelo;
 
-// Ajusta el package / import de ListaDTO segun donde lo tengas.
 import DTO.ListaDTO;
+import DTO.ListaManager;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
@@ -16,7 +16,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -24,8 +23,11 @@ import java.util.List;
  * dentro de una Lista (Sistema crea una nueva para cada importacion).
  * No modifica nada en la carpeta de origen.
  *
- * - El 'rank' viejo se ignora: cada lista por tier ya se guardaba ordenada por rank,
- *   asi que se respeta ese orden y los juegos quedan al final de cada tier.
+ * - Se lee con ListaManager, asi que vale cualquier formato de archivo. Si el origen tiene
+ *   sus propios tiers (formato actual) la lista nueva los copia; si es del formato anterior
+ *   queda con los tiers por defecto. Se respeta el orden de cada tier.
+ * - El 'rank' de los archivos mas viejos se ignora: cada lista por tier ya se guardaba
+ *   ordenada por rank.
  * - Los juegos cuyo nombre ya existe en la lista (ver Lista.existeNombre) se omiten,
  *   por lo que importar dos veces no duplica nada.
  * - Las imagenes se buscan por nombre de archivo en <carpeta del json>/imgs
@@ -67,7 +69,7 @@ public final class ImportadorListas {
 
     /** Claves de un archivo de lista (formato actual y anterior); un JSON sin ninguna no es una lista. */
     private static final List<String> CLAVES_DE_LISTA = List.of(
-            "juegos", "rankLifeChanger", "rankS", "rankA", "rankB", "rankC");
+            "juegos", "tiers", "rankLifeChanger", "rankS", "rankA", "rankB", "rankC");
 
     /**
      * Lee y valida el JSON de origen sin tocar nada. IOException con un mensaje para el
@@ -90,38 +92,42 @@ public final class ImportadorListas {
         return dto;
     }
 
-    /** Copia los juegos de 'dto' (leido de jsonOrigen) en 'lista', con sus imagenes. */
+    /**
+     * Copia los juegos de 'dto' (leido de jsonOrigen) en 'lista', que tiene que estar vacia,
+     * con sus imagenes y, si el origen los tiene, sus tiers.
+     */
     static Resultado importar(ListaDTO dto, File jsonOrigen, Lista lista, Path imgsDestino) throws IOException {
         Files.createDirectories(imgsDestino);
         File carpetaOrigen = jsonOrigen.getAbsoluteFile().getParentFile();
         Resultado res = new Resultado();
 
-        for (ArrayList<Juego> tier : Arrays.asList(
-                dto.rankLifeChanger, dto.rankS, dto.rankA, dto.rankB, dto.rankC)) {
-            if (tier == null) {
-                continue;
-            }
-            for (Juego viejo : tier) {
-                if (viejo == null || viejo.getTier() == null
-                        || viejo.getName() == null || viejo.getName().isBlank()
+        Lista origen = new Lista();
+        ListaManager.fromDTOToLista(dto, origen);
+        if (!ListaManager.esFormatoViejo(dto)) {
+            lista.reemplazarTiers(origen.getTiers());
+        }
+
+        for (Tier tier : origen.getTiers()) {
+            for (Juego viejo : origen.getLista(tier)) {
+                if (viejo.getName() == null || viejo.getName().isBlank()
                         || lista.existeNombre(viejo.getName(), null)) {
                     res.omitidos++;
                     continue;
                 }
 
                 String rutaImagen = "";
-                File origen = buscarImagen(viejo, carpetaOrigen);
-                if (origen == null) {
+                File imagen = buscarImagen(viejo, carpetaOrigen);
+                if (imagen == null) {
                     res.sinImagen.add(viejo.getName());
                 } else {
                     try {
-                        rutaImagen = copiarImagen(origen, viejo.getName(), imgsDestino);
+                        rutaImagen = copiarImagen(imagen, viejo.getName(), imgsDestino);
                     } catch (IOException e) {
                         res.sinImagen.add(viejo.getName() + " (no se pudo copiar: " + e.getMessage() + ")");
                     }
                 }
 
-                lista.registrarJuego(new Juego(viejo.getName(), viejo.getTier(), rutaImagen, viejo.getEndDate(),
+                lista.registrarJuego(new Juego(viejo.getName(), tier.getId(), rutaImagen, viejo.getEndDate(),
                         viejo.isPlatinado()));
                 res.importados++;
             }

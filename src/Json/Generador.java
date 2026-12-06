@@ -1,6 +1,7 @@
 package Json;
 
 import DTO.ListaDTO;
+import DTO.ListaManager;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.io.IOException;
@@ -54,7 +55,7 @@ public final class Generador {
     public static ListaDTO cargarLista(String rutaArchivo) throws IOException {
         Path archivo = Paths.get(rutaArchivo);
         if (!Files.exists(archivo)) {
-            actualizarListaEnJson(new ListaDTO(), rutaArchivo);
+            actualizarListaEnJson(ListaManager.dtoVacio(), rutaArchivo);
         }
         // InputStreamReader (no newBufferedReader): reemplaza bytes invalidos en vez de fallar, como antes FileReader
         try (Reader reader = new InputStreamReader(Files.newInputStream(archivo), StandardCharsets.UTF_8)) {

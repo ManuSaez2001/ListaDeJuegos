@@ -16,7 +16,6 @@ import java.io.File;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.logging.Level;
@@ -41,8 +40,14 @@ public class ListaController implements Observador{
         vistaLista.actualizarLista(sistema.getListaCompletaJuegos());
     }
 
-    public ArrayList<String> ObtenerTiers() {
+    /** Los tiers de la lista abierta, del mejor al peor (para el combo del formulario). */
+    public List<Tier> ObtenerTiers() {
         return sistema.getTiers();
+    }
+
+    /** Tier en el que esta el juego. */
+    public Tier getTierDe(Juego juego) {
+        return sistema.getTierDe(juego);
     }
     /** La fecha es opcional: null = sin fecha de finalizacion. */
     private static Date aDate(LocalDate fecha) {
@@ -70,7 +75,7 @@ public class ListaController implements Observador{
 
     public boolean registrarJuego(String name, Object tier, String imageRoute, LocalDate fecha, boolean platinado) {
         try{
-            Tier tierReal = Tier.fromNombre((String)tier);
+            Tier tierReal = tier instanceof Tier t ? t : null;   // Sistema avisa si no es valido
             Date fechaFin = aDate(fecha);
             String errorImagen = validarImagen(imageRoute);
             if(errorImagen != null){
@@ -121,7 +126,7 @@ public class ListaController implements Observador{
     public boolean editarJuego(String name, Object tier, String rank, String imageRoute, LocalDate fecha,
                                boolean platinado, Juego juegoOg) {
         try{
-            Tier tierReal = Tier.fromNombre((String)tier);
+            Tier tierReal = tier instanceof Tier t ? t : null;   // Sistema avisa si no es valido
             int rango = Integer.parseInt(rank);
             if(rango < 1){   // el ranking empieza en 1 (0 daria indice -1)
                 throw new NumberFormatException();

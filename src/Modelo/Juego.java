@@ -13,16 +13,21 @@ import java.util.Objects;
  */
 public class Juego {
     private String name;
-    private Tier tier;
+    /**
+     * Id del tier (ver Tier.getId). La clave del JSON sigue siendo "tier": en el formato
+     * anterior guardaba el nombre de la constante (LIFECHANGER, S...), que es el id de los
+     * tiers por defecto, asi que los archivos viejos se leen igual.
+     */
+    private String tier;
     private String imageRoute;
     /** Puede ser null: la fecha de finalizacion es opcional. */
     private Date endDate;
     /** Platinado / 100%. Las listas guardadas antes no lo tienen y Gson lo deja en false. */
     private boolean platinado;
 
-    public Juego(String name, Tier tier, String imageRoute, Date endDate, boolean platinado) {
+    public Juego(String name, String tierId, String imageRoute, Date endDate, boolean platinado) {
         this.name = name;
-        this.tier = tier;
+        this.tier = tierId;
         this.imageRoute = imageRoute;
         this.endDate = endDate;
         this.platinado = platinado;
@@ -32,7 +37,7 @@ public class Juego {
         return name;
     }
 
-    public Tier getTier() {
+    public String getTierId() {
         return tier;
     }
 
@@ -58,8 +63,8 @@ public class Juego {
         this.name = name;
     }
 
-    void setTier(Tier tier) {
-        this.tier = tier;
+    void setTierId(String tierId) {
+        this.tier = tierId;
     }
 
     void setImage(String imageRoute) {

@@ -68,6 +68,7 @@ desktop.ini
 
 # ---------- Datos del usuario (listas y portadas: nunca se versionan) ----------
 *_listfile.json
+*_listfile.v1.json
 lista.json
 imgs/
 *.dat

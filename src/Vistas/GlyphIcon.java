@@ -152,6 +152,17 @@ class GlyphIcon implements Icon {
                 g2.draw(new RoundRectangle2D.Float(s * 0.3f, s * 0.56f, s * 0.4f, s * 0.3f, 2, 2));
                 break;
             }
+            case PALETA: {
+                // Paleta de pintor: contorno con hueco para el pulgar y tres manchas de color
+                Area paleta = new Area(new Ellipse2D.Float(s * 0.1f, s * 0.14f, s * 0.8f, s * 0.72f));
+                paleta.subtract(new Area(new Ellipse2D.Float(s * 0.56f, s * 0.52f, s * 0.2f, s * 0.2f)));
+                g2.draw(paleta);
+                float d = s * 0.15f;
+                g2.fill(new Ellipse2D.Float(s * 0.24f, s * 0.3f, d, d));
+                g2.fill(new Ellipse2D.Float(s * 0.46f, s * 0.24f, d, d));
+                g2.fill(new Ellipse2D.Float(s * 0.26f, s * 0.54f, d, d));
+                break;
+            }
             default:
                 break;
         }
