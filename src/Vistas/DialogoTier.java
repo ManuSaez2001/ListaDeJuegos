@@ -24,7 +24,6 @@ import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import javax.swing.BoxLayout;
-import javax.swing.JColorChooser;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
@@ -94,7 +93,7 @@ final class DialogoTier extends JDialog {
     private void construirEdicion(boolean nuevo, Tier tier, BiFunction<String, String, String> accion) {
         TarjetaPanel tarjeta = tarjeta(nuevo ? "Nuevo tier" : "Editar tier", nuevo ? Glifo.MAS : Glifo.LAPIZ, ACENTO);
 
-        Vista vista = new Vista();
+        VistaPreviaTier vista = new VistaPreviaTier();
         JTextField campo = campoTexto("Por ejemplo S", null);
         campo.setText(nuevo ? "" : tier.getNombre());
         campo.setPreferredSize(new Dimension(300, 44));
@@ -243,7 +242,8 @@ final class DialogoTier extends JDialog {
         return tarjeta;
     }
 
-    private static JLabel etiqueta(String texto) {
+    /** Etiqueta de campo: bold 17, TEXTO_SECUNDARIO. Tambien la usa DialogoColor. */
+    static JLabel etiqueta(String texto) {
         JLabel lbl = new JLabel(texto);
         lbl.setFont(fuente(Font.BOLD, 17));
         lbl.setForeground(TEXTO_SECUNDARIO);
@@ -256,7 +256,8 @@ final class DialogoTier extends JDialog {
         return cancelar;
     }
 
-    private static JPanel botones(JComponent principal, JComponent secundario) {
+    /** Boton principal y secundario del mismo ancho. Tambien lo usa DialogoColor. */
+    static JPanel botones(JComponent principal, JComponent secundario) {
         JPanel botones = new JPanel(new GridLayout(1, 2, 12, 0));
         botones.setOpaque(false);
         botones.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
@@ -276,62 +277,14 @@ final class DialogoTier extends JDialog {
         return String.format(Locale.ROOT, "#%02X%02X%02X", c.getRed(), c.getGreen(), c.getBlue());
     }
 
-    /** La etiqueta del tier tal como se vera en la Tier List (mismo tamano, letra y contraste). */
-    private static final class Vista extends JComponent {
-        private String nombre = "";
-        private Color color = Color.GRAY;
-
-        Vista() {
-            Dimension d = new Dimension(PanelTierList.ANCHO_ETIQUETA, PanelTierList.ALTO_PORTADA + 10);
-            setPreferredSize(d);
-            setMinimumSize(d);
-            setMaximumSize(d);
-        }
-
-        void setNombre(String nombre) {
-            this.nombre = nombre == null ? "" : nombre.strip();
-            repaint();
-        }
-
-        void setColor(Color color) {
-            this.color = color;
-            repaint();
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            try {
-                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                g2.setColor(color);
-                g2.fillRect(0, 0, getWidth(), getHeight());
-                if (nombre.isEmpty()) {
-                    return;
-                }
-                ImagenTierList.NombreTier ajustado = ImagenTierList.ajustarNombre(nombre, g2::getFontMetrics,
-                        getWidth(), getHeight());
-                g2.setFont(ajustado.fuente());
-                g2.setColor(textoSobre(color));
-                FontMetrics fm = g2.getFontMetrics();
-                int y = (getHeight() - ajustado.lineas().size() * fm.getHeight()) / 2 + fm.getAscent();
-                for (String linea : ajustado.lineas()) {
-                    g2.drawString(linea, (getWidth() - fm.stringWidth(linea)) / 2, y);
-                    y += fm.getHeight();
-                }
-            } finally {
-                g2.dispose();
-            }
-        }
-    }
-
-    /** Muestras de la PALETA y un boton "Personalizado..." con el selector de color de Swing. */
+    /** Muestras de la PALETA y un boton "Personalizado..." que abre DialogoColor. */
     private final class SelectorColor extends JPanel {
-        private final Vista vista;
+        private final VistaPreviaTier vista;
         private final List<Muestra> muestras = new ArrayList<>();
         private final BotonRedondo personalizado;
         private String color;
 
-        SelectorColor(String inicial, Vista vista) {
+        SelectorColor(String inicial, VistaPreviaTier vista) {
             this.vista = vista;
             setOpaque(false);
             setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
@@ -347,10 +300,10 @@ final class DialogoTier extends JDialog {
             fila.add(grilla);
             agregar(this, fila, 12);
 
-            personalizado = new BotonRedondo("Personalizado...", Glifo.LAPIZ, PANEL_SECUNDARIO, HOVER_SECUNDARIO, BORDE);
+            personalizado = new BotonRedondo("Personalizado...", Glifo.PALETA, PANEL_SECUNDARIO, HOVER_SECUNDARIO, BORDE);
             personalizado.setFont(fuente(Font.PLAIN, 16));
-            personalizado.setPreferredSize(new Dimension(220, 38));
-            personalizado.setMaximumSize(new Dimension(220, 38));
+            personalizado.setPreferredSize(new Dimension(260, 38));
+            personalizado.setMaximumSize(new Dimension(260, 38));
             personalizado.addActionListener(e -> elegirPersonalizado());
             agregar(this, personalizado, 0);
             setColor(inicial);
@@ -370,14 +323,14 @@ final class DialogoTier extends JDialog {
                 enPaleta |= m.hex.equals(color);
             }
             // Un color fuera de la paleta se ve en el boton, que pasa a ser "el elegido"
-            personalizado.setIcon(enPaleta ? new GlyphIcon(Glifo.LAPIZ, 20, null) : new PuntoIcono(c));
+            personalizado.setIcon(enPaleta ? new GlyphIcon(Glifo.PALETA, 20, null) : new PuntoIcono(c));
             personalizado.setText(enPaleta ? "Personalizado..." : "Personalizado " + color);
         }
 
         private void elegirPersonalizado() {
-            Color elegido = JColorChooser.showDialog(DialogoTier.this, "Color del tier", Color.decode(color));
+            String elegido = DialogoColor.elegir(DialogoTier.this, color, vista.getNombre());
             if (elegido != null) {
-                setColor(aHex(elegido));
+                setColor(elegido);
             }
         }
 
