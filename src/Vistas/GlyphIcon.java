@@ -163,6 +163,21 @@ class GlyphIcon implements Icon {
                 g2.fill(new Ellipse2D.Float(s * 0.26f, s * 0.54f, d, d));
                 break;
             }
+            case FLECHA_ARRIBA:
+            case FLECHA_ABAJO: {
+                // Flecha vertical; la de abajo es la misma reflejada
+                if (glifo == Glifo.FLECHA_ABAJO) {
+                    g2.translate(0, s);
+                    g2.scale(1, -1);
+                }
+                g2.draw(new Line2D.Float(s * 0.5f, s * 0.2f, s * 0.5f, s * 0.85f));
+                Path2D punta = new Path2D.Float();
+                punta.moveTo(s * 0.22f, s * 0.46f);
+                punta.lineTo(s * 0.5f, s * 0.18f);
+                punta.lineTo(s * 0.78f, s * 0.46f);
+                g2.draw(punta);
+                break;
+            }
             default:
                 break;
         }

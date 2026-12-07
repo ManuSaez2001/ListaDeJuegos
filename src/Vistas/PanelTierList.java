@@ -64,7 +64,6 @@ import javax.swing.SwingWorker;
 
 import static Vistas.Tema.ACENTO;
 import static Vistas.Tema.BORDE;
-import static Vistas.Tema.ESTILO_ITEM_MENU;
 import static Vistas.Tema.HOVER_SECUNDARIO;
 import static Vistas.Tema.PANEL;
 import static Vistas.Tema.PANEL_SECUNDARIO;
@@ -72,6 +71,8 @@ import static Vistas.Tema.TEXTO;
 import static Vistas.Tema.TEXTO_SECUNDARIO;
 import static Vistas.Tema.escaparHtml;
 import static Vistas.Tema.fuente;
+import static Vistas.Tema.itemMenu;
+import static Vistas.Tema.menuEmergente;
 import static Vistas.Tema.textoSobre;
 
 /**
@@ -294,25 +295,23 @@ class PanelTierList extends JPanel {
     private void mostrarMenuTier(Tier tier, Component origen, int x, int y) {
         List<Tier> tiers = controller.getTiers();
         int indice = tiers.indexOf(tier);
-        JPopupMenu menu = new JPopupMenu();
-        menu.setBackground(PANEL_SECUNDARIO);
-        menu.add(itemMenu("Editar tier...", true, () -> editarTier(tier)));
-        menu.add(itemMenu("Insertar tier arriba...", controller.puedeAgregarTier(), () -> agregarTier(indice)));
-        menu.add(itemMenu("Insertar tier debajo...", controller.puedeAgregarTier(), () -> agregarTier(indice + 1)));
+        boolean puedeAgregar = controller.puedeAgregarTier();
+        JPopupMenu menu = menuEmergente();
+        menu.add(item("Editar tier...", Glifo.LAPIZ, false, true, () -> editarTier(tier)));
+        menu.add(item("Insertar tier arriba...", Glifo.MAS, false, puedeAgregar, () -> agregarTier(indice)));
+        menu.add(item("Insertar tier debajo...", Glifo.MAS, false, puedeAgregar, () -> agregarTier(indice + 1)));
         menu.addSeparator();
-        menu.add(itemMenu("Mover arriba", indice > 0, () -> moverTier(tier, indice - 1)));
-        menu.add(itemMenu("Mover abajo", indice < tiers.size() - 1, () -> moverTier(tier, indice + 1)));
+        menu.add(item("Mover arriba", Glifo.FLECHA_ARRIBA, false, indice > 0, () -> moverTier(tier, indice - 1)));
+        menu.add(item("Mover abajo", Glifo.FLECHA_ABAJO, false, indice < tiers.size() - 1,
+                () -> moverTier(tier, indice + 1)));
         menu.addSeparator();
-        menu.add(itemMenu("Eliminar tier...", controller.puedeEliminarTier(), () -> eliminarTier(tier)));
+        menu.add(item("Eliminar tier...", Glifo.BASURA, true, controller.puedeEliminarTier(), () -> eliminarTier(tier)));
         menu.show(origen, x, y);
     }
 
-    private static JMenuItem itemMenu(String texto, boolean activo, Runnable accion) {
-        JMenuItem item = new JMenuItem(texto);
-        item.setFont(fuente(Font.PLAIN, 16));
-        item.putClientProperty("FlatLaf.style", ESTILO_ITEM_MENU);
+    private static JMenuItem item(String texto, Glifo glifo, boolean destructivo, boolean activo, Runnable accion) {
+        JMenuItem item = itemMenu(texto, glifo, destructivo, accion);
         item.setEnabled(activo);
-        item.addActionListener(e -> accion.run());
         return item;
     }
 

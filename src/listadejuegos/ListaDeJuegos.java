@@ -4,6 +4,7 @@
  */
 package listadejuegos;
 
+import Vistas.Tema;
 import Vistas.VistaMenuInicio;
 
 import static Vistas.Tema.FONDO;
@@ -29,6 +30,8 @@ public class ListaDeJuegos {
 
     public static void main(String[] args) {
         FlatDarkLaf.setup();
+        // Menus emergentes y combos con el estilo de docs/UI.md
+        Tema.instalarEstilosGlobales();
 
         // Enable FlatLaf window decorations
         FlatLaf.setUseNativeWindowDecorations(true);

@@ -11,7 +11,13 @@ import javax.swing.Icon;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JMenuItem;
+import javax.swing.JPopupMenu;
 import javax.swing.JTextField;
+import javax.swing.UIManager;
+import javax.swing.plaf.ColorUIResource;
+import javax.swing.plaf.FontUIResource;
+import javax.swing.plaf.InsetsUIResource;
 import javax.swing.border.EmptyBorder;
 
 /** Paleta, fuentes y estilos compartidos por todas las vistas (ver docs/UI.md). */
@@ -29,7 +35,6 @@ public final class Tema {
     public static final Color ROJO_OSCURO = new Color(95, 32, 45);
     public static final Color HOVER_ROJO = new Color(125, 40, 58);
     public static final Color BORDE = new Color(48, 52, 73);
-    public static final String ESTILO_ITEM_MENU = "selectionBackground:#7B61FF;selectionForeground:#FFFFFF";
 
     public static final String FUENTE = "Segoe UI";
 
@@ -43,7 +48,99 @@ public final class Tema {
     /** Separacion entre el borde y el icono de un campo (el texto queda a la misma altura que sin icono + icono). */
     private static final int MARGEN_ICONO = 12;
 
+    /** Radio de las esquinas de los desplegables (menus emergentes y lista de los combos). */
+    private static final int ARCO_DESPLEGABLE = 12;
+    /** Radio de la seleccion dentro de un desplegable. */
+    private static final int ARCO_SELECCION = 10;
+
     private Tema() {
+    }
+
+    /**
+     * Estilo global de los desplegables (llamar una vez, despues de FlatDarkLaf.setup()):
+     * menus emergentes y listas de los combos con fondo PANEL, borde BORDE redondeado, aire
+     * interior y seleccion ACENTO redondeada, asi todos se ven igual sin estilos sueltos.
+     */
+    public static void instalarEstilosGlobales() {
+        Font fuenteMenu = new FontUIResource(fuente(Font.PLAIN, 16));
+        UIManager.put("Popup.borderCornerRadius", ARCO_DESPLEGABLE);
+        UIManager.put("PopupMenu.background", new ColorUIResource(PANEL));
+        UIManager.put("PopupMenu.borderColor", new ColorUIResource(BORDE));
+        UIManager.put("PopupMenu.borderCornerRadius", ARCO_DESPLEGABLE);
+        UIManager.put("PopupMenu.borderInsets", new InsetsUIResource(6, 1, 6, 1));
+        UIManager.put("Separator.foreground", new ColorUIResource(BORDE));
+        UIManager.put("PopupMenuSeparator.height", 13);
+        UIManager.put("PopupMenuSeparator.stripeIndent", 6);
+        for (String item : new String[]{"MenuItem", "CheckBoxMenuItem"}) {
+            UIManager.put(item + ".font", fuenteMenu);
+            UIManager.put(item + ".background", new ColorUIResource(PANEL));
+            UIManager.put(item + ".foreground", new ColorUIResource(TEXTO));
+            UIManager.put(item + ".disabledForeground", new ColorUIResource(TEXTO_SECUNDARIO.darker()));
+            UIManager.put(item + ".selectionBackground", new ColorUIResource(ACENTO));
+            UIManager.put(item + ".selectionForeground", new ColorUIResource(Color.WHITE));
+            UIManager.put(item + ".margin", new InsetsUIResource(8, 12, 8, 14));
+        }
+        UIManager.put("MenuItem.iconTextGap", 10);
+        UIManager.put("MenuItem.minimumWidth", 220);
+        UIManager.put("MenuItem.selectionArc", ARCO_SELECCION);
+        UIManager.put("MenuItem.selectionInsets", new InsetsUIResource(0, 6, 0, 6));
+        UIManager.put("CheckBoxMenuItem.icon.checkmarkColor", new ColorUIResource(ACENTO));
+        UIManager.put("ComboBox.borderCornerRadius", ARCO_DESPLEGABLE);
+        UIManager.put("ComboBox.popupInsets", new InsetsUIResource(6, 0, 6, 0));
+        UIManager.put("ComboBox.selectionInsets", new InsetsUIResource(0, 6, 0, 6));
+        UIManager.put("ComboBox.selectionArc", ARCO_SELECCION);
+    }
+
+    /** Menu emergente con el estilo de la app (el estilo viene de instalarEstilosGlobales). */
+    public static JPopupMenu menuEmergente() {
+        return new JPopupMenu();
+    }
+
+    /**
+     * Item de menu emergente con icono Glifo (puede ser null). Las acciones destructivas
+     * (eliminar) van en ROJO, como sus botones.
+     */
+    public static JMenuItem itemMenu(String texto, Glifo glifo, boolean destructivo, Runnable accion) {
+        JMenuItem item = new JMenuItem(texto);
+        Color normal = destructivo ? ROJO.brighter() : TEXTO_SECUNDARIO;
+        if (glifo != null) {
+            IconoItem icono = new IconoItem(glifo, normal);
+            item.setIcon(icono);
+            item.setDisabledIcon(icono);   // Swing no sabe apagar un icono dibujado: lo hace IconoItem
+        }
+        if (destructivo) {
+            item.setForeground(normal);
+            item.putClientProperty("FlatLaf.style", "selectionBackground:" + hex(ROJO));
+        }
+        item.addActionListener(e -> accion.run());
+        return item;
+    }
+
+    private static String hex(Color c) {
+        return String.format("#%02X%02X%02X", c.getRed(), c.getGreen(), c.getBlue());
+    }
+
+    /** Glifo de un item de menu: blanco con el item resaltado, apagado si esta desactivado. */
+    private record IconoItem(Glifo glifo, Color color) implements Icon {
+        private static final int LADO = 16;
+
+        @Override
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            JMenuItem item = (JMenuItem) c;
+            Color actual = !item.isEnabled() ? UIManager.getColor("MenuItem.disabledForeground")
+                    : item.isArmed() ? Color.WHITE : color;
+            new GlyphIcon(glifo, LADO, actual).paintIcon(c, g, x, y);
+        }
+
+        @Override
+        public int getIconWidth() {
+            return LADO;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return LADO;
+        }
     }
 
     public static Font fuente(int estilo, int tamano) {

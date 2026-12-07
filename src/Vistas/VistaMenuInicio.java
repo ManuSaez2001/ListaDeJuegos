@@ -402,27 +402,22 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
     }
 
     private void mostrarMenuListas() {
-        JPopupMenu menu = new JPopupMenu();
-        menu.setBackground(PANEL_SECUNDARIO);
-        menu.setBorder(BorderFactory.createMatteBorder(1,0,0,0,BORDE));
+        JPopupMenu menu = menuEmergente();
         try {
             String actual = controller.getNombreListaActual();
             for (String nombre : controller.listarListas()) {
                 JCheckBoxMenuItem item = new JCheckBoxMenuItem(nombre, nombre.equals(actual));
-                item.setFont(new Font(FUENTE, Font.PLAIN, 16));
-                item.putClientProperty("FlatLaf.style", ESTILO_ITEM_MENU);
                 item.addActionListener(e -> cambiarALista(nombre));
                 menu.add(item);
             }
         } catch (IOException ex) {
             mostrarError("No se pudieron leer las listas", ex.getMessage());
         }
-        JMenuItem nueva = new JMenuItem("Nueva lista...");
-        nueva.setFont(new Font(FUENTE, Font.PLAIN, 16));
-        nueva.addActionListener(e -> nuevaLista());
-        nueva.putClientProperty("FlatLaf.style", ESTILO_ITEM_MENU);
-        menu.add(nueva);
-        menu.show(btnListas, 0, btnListas.getHeight());
+        menu.addSeparator();
+        menu.add(itemMenu("Nueva lista...", Glifo.MAS, false, this::nuevaLista));
+        // Al menos tan ancho como el boton, y separado de el como los demas bloques
+        menu.setPopupSize(Math.max(btnListas.getWidth(), menu.getPreferredSize().width), menu.getPreferredSize().height);
+        menu.show(btnListas, 0, btnListas.getHeight() + 4);
     }
 
     private void cambiarALista(String nombre) {
