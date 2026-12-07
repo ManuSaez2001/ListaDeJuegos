@@ -201,7 +201,8 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
             agregarFila(campos, fila++, "Ranking:", txtRank);
         }
         agregarFila(campos, fila++, "Finalizado en:", selFecha);
-        txtHoras.setToolTipText("Horas que te tomó completarlo (opcional)");
+        txtHoras.setToolTipText("Horas que te tomó completarlo (opcional): solo números y una coma");
+        FiltroHoras.instalar(txtHoras);
         agregarFila(campos, fila++, "Horas jugadas:", txtHoras);
         chkPlatinado.setFont(fuente(Font.PLAIN, 18));
         chkPlatinado.setForeground(TEXTO);

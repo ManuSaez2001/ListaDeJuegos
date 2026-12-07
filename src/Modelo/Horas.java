@@ -7,15 +7,15 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * Horas que tomo completar un juego (opcional). Se escriben como "42", "42,5" o "42.5"
- * (con una "h" final opcional), como mucho con dos decimales.
+ * Horas que tomo completar un juego (opcional). Se escriben solo con digitos y una coma
+ * decimal ("42", "42,5"), como mucho con dos decimales; el formulario no deja escribir otra cosa.
  */
 public final class Horas {
 
     /** Tope razonable para detectar errores de tipeo. */
     public static final double MAXIMO = 99_999;
 
-    private static final Pattern FORMATO = Pattern.compile("\\d{1,5}([.,]\\d{1,2})?");
+    private static final Pattern FORMATO = Pattern.compile("\\d{1,5}(,\\d{0,2})?");
 
     private Horas() {
     }
@@ -26,14 +26,11 @@ public final class Horas {
             return null;
         }
         String limpio = texto.strip();
-        if (limpio.endsWith("h") || limpio.endsWith("H")) {
-            limpio = limpio.substring(0, limpio.length() - 1).strip();
-        }
         if (limpio.isEmpty()) {
             return null;
         }
         if (!FORMATO.matcher(limpio).matches()) {
-            throw new FormatException("Las horas deben ser un número, p. ej. 42 o 42,5 (como mucho 2 decimales)");
+            throw new FormatException("Las horas deben ser un número con coma decimal, p. ej. 42 o 42,5 (como mucho 2 decimales)");
         }
         double horas = Double.parseDouble(limpio.replace(',', '.'));
         if (horas <= 0 || horas > MAXIMO) {
