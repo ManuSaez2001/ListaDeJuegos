@@ -57,6 +57,7 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
     protected final JComboBox<Tier> slcTier = combo();
     protected final JTextField txtRank = campoTexto("1", null);
     protected final SelectorFecha selFecha = new SelectorFecha();
+    protected final JTextField txtHoras = campoTexto("Opcional, p. ej. 42,5", Glifo.RELOJ);
     protected final JCheckBox chkPlatinado = new JCheckBox("Completado al 100%");
 
     private final PortadaPanel portada = new PortadaPanel();
@@ -86,7 +87,7 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
 
     /** Llama al controlador; devuelve true si se guardo (entonces se cierra el dialogo). */
     protected abstract boolean guardar(String nombre, Object tier, String rank, String imagen,
-                                       LocalDate fecha, boolean platinado);
+                                       LocalDate fecha, boolean platinado, String horas);
 
     @Override
     public void mostrarError(String error) {
@@ -129,8 +130,8 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
         SoltarArchivos.instalar(getRootPane(), "Suelta la imagen para usarla como portada",
                 this::alSoltarArchivos, this::alPegarImagen);
 
-        setSize(1000, conRanking ? 700 : 650);
-        setMinimumSize(new Dimension(900, conRanking ? 660 : 620));
+        setSize(1000, conRanking ? 760 : 710);
+        setMinimumSize(new Dimension(900, conRanking ? 720 : 680));
         setLocationRelativeTo(getParent());
         actualizarPortada();
     }
@@ -200,6 +201,8 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
             agregarFila(campos, fila++, "Ranking:", txtRank);
         }
         agregarFila(campos, fila++, "Finalizado en:", selFecha);
+        txtHoras.setToolTipText("Horas que te tomó completarlo (opcional)");
+        agregarFila(campos, fila++, "Horas jugadas:", txtHoras);
         chkPlatinado.setFont(fuente(Font.PLAIN, 18));
         chkPlatinado.setForeground(TEXTO);
         chkPlatinado.setOpaque(false);
@@ -286,7 +289,7 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
             return;
         }
         if (guardar(txtNombre.getText(), slcTier.getSelectedItem(), txtRank.getText(), rutaImagen,
-                selFecha.getFecha(), chkPlatinado.isSelected())) {
+                selFecha.getFecha(), chkPlatinado.isSelected(), txtHoras.getText())) {
             dispose();
         }
     }

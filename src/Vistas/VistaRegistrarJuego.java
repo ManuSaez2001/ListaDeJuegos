@@ -13,7 +13,7 @@ public class VistaRegistrarJuego extends VistaFormularioJuego {
 
     @Override
     protected boolean guardar(String nombre, Object tier, String rank, String imagen,
-                              LocalDate fecha, boolean platinado) {
-        return controller.registrarJuego(nombre, tier, imagen, fecha, platinado);
+                              LocalDate fecha, boolean platinado, String horas) {
+        return controller.registrarJuego(nombre, tier, imagen, fecha, platinado, horas);
     }
 }

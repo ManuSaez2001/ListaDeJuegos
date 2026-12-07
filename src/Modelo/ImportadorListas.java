@@ -128,7 +128,7 @@ public final class ImportadorListas {
                 }
 
                 lista.registrarJuego(new Juego(viejo.getName(), tier.getId(), rutaImagen, viejo.getEndDate(),
-                        viejo.isPlatinado()));
+                        viejo.isPlatinado(), viejo.getHoras()));
                 res.importados++;
             }
         }
