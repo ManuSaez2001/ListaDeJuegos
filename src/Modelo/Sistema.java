@@ -59,20 +59,28 @@ public class Sistema {
      * Registra el juego y guarda la lista en el acto. FormatException: datos invalidos (no se
      * registro nada). IOException: el juego quedo registrado pero no se pudo guardar el archivo.
      */
-    public void registrarJuego(String name, Tier tier, String imageRoute, Date endDate, boolean platinado)
-            throws FormatException, IOException {
+    public void registrarJuego(String name, Tier tier, String imageRoute, Date endDate, boolean platinado,
+                               Double horas) throws FormatException, IOException {
         if(name == null || name.isBlank()){
             throw new FormatException("El nombre del juego no puede estar vacio");
         }
         validarNombreLibre(name, null);
         validarTier(tier);
+        validarHoras(horas);
         Path archivo = RutasImagenes.resolver(imageRoute);
         // Sin imagen se guarda "" y las vistas muestran el placeholder
         String rutaNueva = archivo == null ? "" : copiarImagenADirectorio(archivo, name, null);
-        Juego nuevoJuego = new Juego(name,tier.getId(),rutaNueva,endDate,platinado);
+        Juego nuevoJuego = new Juego(name,tier.getId(),rutaNueva,endDate,platinado,horas);
         lista.registrarJuego(nuevoJuego);
         guardarDatos();
     }
+    /** null = sin horas; si no, un valor como los que acepta Horas.parsear. */
+    private static void validarHoras(Double horas) throws FormatException {
+        if (horas != null && !Horas.esValida(horas)) {
+            throw new FormatException("Las horas deben ser mayores que 0 y como mucho " + (int) Horas.MAXIMO);
+        }
+    }
+
     /** Los tiers de la lista abierta, del mejor al peor. */
     public List<Tier> getTiers(){
         return lista.getTiers();
@@ -323,12 +331,14 @@ public class Sistema {
      * fallo el guardado o el borrado de la portada anterior.
      */
     public void editarJuego(String name, Tier tierReal, int rango, String imageRoute,
-                            Date fechaFin, boolean platinado, Juego juegoOg) throws FormatException, IOException {
+                            Date fechaFin, boolean platinado, Double horas, Juego juegoOg)
+            throws FormatException, IOException {
         if (name == null || name.isBlank()) {
             throw new FormatException("El nombre del juego no puede estar vacio");
         }
         validarNombreLibre(name, juegoOg);
         validarTier(tierReal);
+        validarHoras(horas);
 
         String rutaNueva = juegoOg.getImage();
         // Se comparan rutas absolutas: la guardada es relativa y la de la vista puede no serlo
@@ -354,7 +364,7 @@ public class Sistema {
             }
         }
 
-        lista.editarJuego(juegoOg, name, tierReal, rango - 1, rutaNueva, fechaFin, platinado);
+        lista.editarJuego(juegoOg, name, tierReal, rango - 1, rutaNueva, fechaFin, platinado, horas);
         guardarDatos();
         borrarImagenSiNoSeUsa(aBorrar, juegoOg);
     }

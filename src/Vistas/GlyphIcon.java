@@ -128,6 +128,15 @@ class GlyphIcon implements Icon {
                 g2.draw(new Line2D.Float(s * 0.68f, s * 0.1f, s * 0.68f, s * 0.26f));
                 break;
             }
+            case RELOJ: {
+                g2.draw(new Ellipse2D.Float(s * 0.12f, s * 0.12f, s * 0.76f, s * 0.76f));
+                Path2D agujas = new Path2D.Float();
+                agujas.moveTo(s * 0.5f, s * 0.28f);
+                agujas.lineTo(s * 0.5f, s * 0.5f);
+                agujas.lineTo(s * 0.66f, s * 0.62f);
+                g2.draw(agujas);
+                break;
+            }
             case COPIAR: {
                 g2.draw(new RoundRectangle2D.Float(s * 0.34f, s * 0.12f, s * 0.54f, s * 0.6f, 4, 4));
                 Path2D atras = new Path2D.Float();

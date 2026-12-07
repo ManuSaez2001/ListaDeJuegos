@@ -5,6 +5,7 @@
 package Controladores;
 
 import Exceptions.FormatException;
+import Modelo.Horas;
 import Modelo.Juego;
 import Modelo.RutasImagenes;
 import Modelo.Lista;
@@ -59,6 +60,16 @@ public class ListaController implements Observador{
         return fecha == null ? null : fecha.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
     }
 
+    /** Para cargar en el formulario las horas guardadas de un juego ("" si no tiene). */
+    public static String horasATexto(Double horas) {
+        return Horas.aTexto(horas);
+    }
+
+    /** Para la ficha del juego: "42,5 h", o null si no tiene horas. */
+    public static String horasParaMostrar(Double horas) {
+        return Horas.aTextoConUnidad(horas);
+    }
+
     /** Mensaje de error para la ruta de imagen, o null si es valida. Vacia = sin imagen (placeholder). */
     private static String validarImagen(String imageRoute) {
         if(imageRoute == null || imageRoute.isBlank()){
@@ -73,16 +84,18 @@ public class ListaController implements Observador{
         return null;
     }
 
-    public boolean registrarJuego(String name, Object tier, String imageRoute, LocalDate fecha, boolean platinado) {
+    public boolean registrarJuego(String name, Object tier, String imageRoute, LocalDate fecha, boolean platinado,
+                                  String horas) {
         try{
             Tier tierReal = tier instanceof Tier t ? t : null;   // Sistema avisa si no es valido
             Date fechaFin = aDate(fecha);
+            Double horasJugadas = Horas.parsear(horas);
             String errorImagen = validarImagen(imageRoute);
             if(errorImagen != null){
                 vistaRegJuego.mostrarError(errorImagen);
                 return false;
             }
-            sistema.registrarJuego(name, tierReal, imageRoute, fechaFin, platinado);
+            sistema.registrarJuego(name, tierReal, imageRoute, fechaFin, platinado, horasJugadas);
             return true;
         }catch(IOException e){
             // El juego quedo registrado; se reintentara guardar al cerrar o cambiar de lista
@@ -124,7 +137,7 @@ public class ListaController implements Observador{
     }
 
     public boolean editarJuego(String name, Object tier, String rank, String imageRoute, LocalDate fecha,
-                               boolean platinado, Juego juegoOg) {
+                               boolean platinado, String horas, Juego juegoOg) {
         try{
             Tier tierReal = tier instanceof Tier t ? t : null;   // Sistema avisa si no es valido
             int rango = Integer.parseInt(rank);
@@ -132,12 +145,13 @@ public class ListaController implements Observador{
                 throw new NumberFormatException();
             }
             Date fechaFin = aDate(fecha);
+            Double horasJugadas = Horas.parsear(horas);
             String errorImagen = validarImagen(imageRoute);
             if(errorImagen != null){
                 vistaRegJuego.mostrarError(errorImagen);
                 return false;
             }
-            sistema.editarJuego(name, tierReal, rango, imageRoute, fechaFin, platinado, juegoOg);
+            sistema.editarJuego(name, tierReal, rango, imageRoute, fechaFin, platinado, horasJugadas, juegoOg);
             return true;
         }catch(IOException e){
             // Los cambios quedaron aplicados; el error es del guardado o de borrar la portada vieja

@@ -71,6 +71,7 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
     private JLabel txtNombre;
     private JLabel txtFechaFin;
     private JLabel txtPlatinado;
+    private JLabel txtHoras;
     private JLabel txtRank;
     private PildoraLabel pildoraTier;
     private BotonRedondo btnRegistrarJuego;
@@ -278,6 +279,10 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         txtPlatinado.setForeground(TEXTO);
         txtPlatinado.setIconTextGap(10);
 
+        txtHoras = new JLabel("-");
+        txtHoras.setFont(new Font(FUENTE, Font.PLAIN, 22));
+        txtHoras.setForeground(TEXTO);
+
         pildoraTier = new PildoraLabel("-");
 
         txtRank = new JLabel("-");
@@ -286,9 +291,10 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
 
         agregarFila(info, 0, "Nombre:", txtNombre);
         agregarFila(info, 1, "Finalizado en:", txtFechaFin);
-        agregarFila(info, 2, "Platinado:", txtPlatinado);
-        agregarFila(info, 3, "Tier:", pildoraTier);
-        agregarFila(info, 4, "Ranking:", txtRank);
+        agregarFila(info, 2, "Horas jugadas:", txtHoras);
+        agregarFila(info, 3, "Platinado:", txtPlatinado);
+        agregarFila(info, 4, "Tier:", pildoraTier);
+        agregarFila(info, 5, "Ranking:", txtRank);
         sur.add(info);
         sur.add(javax.swing.Box.createVerticalStrut(10));
 
@@ -701,6 +707,7 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
             txtFechaFin.setText("-");
             txtPlatinado.setText("-");
             txtPlatinado.setIcon(null);
+            txtHoras.setText("-");
             pildoraTier.setText("-");
             pildoraTier.setColorTier(null);
             txtRank.setText("-");
@@ -710,6 +717,8 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         txtNombre.setText(j.getName());
         txtFechaFin.setText(j.getEndDate() != null
                 ? new SimpleDateFormat("dd/MM/yyyy").format(j.getEndDate()) : "Sin fecha");
+        String horas = ListaController.horasParaMostrar(j.getHoras());
+        txtHoras.setText(horas != null ? horas : "Sin registrar");
         txtPlatinado.setText(j.isPlatinado() ? "Sí" : "No");
         txtPlatinado.setIcon(j.isPlatinado() ? InsigniaPlatino.icono(24) : null);
         Tier tier = controller.getTierDe(j);
