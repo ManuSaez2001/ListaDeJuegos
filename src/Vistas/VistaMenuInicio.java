@@ -250,111 +250,128 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         return tarjeta;
     }
 
+    /** Parte del alto de la ficha para la portada (el resto, datos y botones). */
+    private static final double PROPORCION_PORTADA = 0.58;
+
     private JPanel crearTarjetaDetalle() {
         TarjetaPanel tarjeta = new TarjetaPanel(PANEL, BORDE);
-        tarjeta.setLayout(new BorderLayout(0, 14));
         tarjeta.setBorder(new EmptyBorder(16, 16, 16, 16));
 
         portada = new PortadaPanel();
-        tarjeta.add(portada, BorderLayout.CENTER);
 
-        JPanel sur = new JPanel();
-        sur.setOpaque(false);
-        sur.setLayout(new javax.swing.BoxLayout(sur, javax.swing.BoxLayout.Y_AXIS));
-
-        // ----- Informacion -----
+        // ----- Informacion: los datos cortos de a pares, para que la portada conserve su espacio -----
         JPanel info = new JPanel(new GridBagLayout());
         info.setOpaque(false);
-        info.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         txtNombre = new JLabel("-");
-        txtNombre.setFont(new Font(FUENTE, Font.BOLD, 26));
+        txtNombre.setFont(new Font(FUENTE, Font.BOLD, 22));
         txtNombre.setForeground(TEXTO);
+        // Ancho minimo: un nombre largo se corta con "..." (el completo va en el tooltip)
+        txtNombre.setPreferredSize(new Dimension(10, txtNombre.getPreferredSize().height));
 
-        txtFechaFin = new JLabel("-");
-        txtFechaFin.setFont(new Font(FUENTE, Font.PLAIN, 22));
-        txtFechaFin.setForeground(TEXTO);
-
-        txtPlatinado = new JLabel("-");
-        txtPlatinado.setFont(new Font(FUENTE, Font.PLAIN, 22));
-        txtPlatinado.setForeground(TEXTO);
-        txtPlatinado.setIconTextGap(10);
-
-        txtRejugado = new JLabel("-");
-        txtRejugado.setFont(new Font(FUENTE, Font.PLAIN, 22));
-        txtRejugado.setForeground(TEXTO);
-        txtRejugado.setIconTextGap(10);
-
-        txtHoras = new JLabel("-");
-        txtHoras.setFont(new Font(FUENTE, Font.PLAIN, 22));
-        txtHoras.setForeground(TEXTO);
+        txtFechaFin = valorFicha();
+        txtHoras = valorFicha();
+        txtPlatinado = valorFicha();
+        txtPlatinado.setIconTextGap(8);
+        txtRejugado = valorFicha();
+        txtRejugado.setIconTextGap(8);
 
         pildoraTier = new PildoraLabel("-");
 
         txtRank = new JLabel("-");
-        txtRank.setFont(new Font(FUENTE, Font.BOLD, 46));
+        txtRank.setFont(new Font(FUENTE, Font.BOLD, 28));
         txtRank.setForeground(ACENTO);
 
-        agregarFila(info, 0, "Nombre:", txtNombre);
-        agregarFila(info, 1, "Finalizado en:", txtFechaFin);
-        agregarFila(info, 2, "Horas jugadas:", txtHoras);
-        agregarFila(info, 3, "Platinado:", txtPlatinado);
-        agregarFila(info, 4, "Rejugado:", txtRejugado);
-        agregarFila(info, 5, "Tier:", pildoraTier);
-        agregarFila(info, 6, "Ranking:", txtRank);
-        sur.add(info);
-        sur.add(javax.swing.Box.createVerticalStrut(10));
+        agregarDato(info, 0, 0, "Nombre:", txtNombre, 3);
+        agregarDato(info, 1, 0, "Finalizado:", txtFechaFin, 1);
+        agregarDato(info, 1, 2, "Horas:", txtHoras, 1);
+        agregarDato(info, 2, 0, "Platinado:", txtPlatinado, 1);
+        agregarDato(info, 2, 2, "Rejugado:", txtRejugado, 1);
+        // Tier y ranking comparten la fila entera: el nombre del tier lo elige el usuario y puede ser largo
+        JPanel tierYRanking = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        tierYRanking.setOpaque(false);
+        tierYRanking.add(pildoraTier);
+        tierYRanking.add(Box.createHorizontalStrut(20));
+        tierYRanking.add(etiquetaDato("Ranking:"));
+        tierYRanking.add(Box.createHorizontalStrut(8));
+        tierYRanking.add(txtRank);
+        agregarDato(info, 3, 0, "Tier:", tierYRanking, 3);
 
-        // ----- Separador -----
+        // ----- Separador y botones (en una fila) -----
+        JPanel acciones = new JPanel(new BorderLayout(0, 14));
+        acciones.setOpaque(false);
         JPanel linea = new JPanel();
         linea.setBackground(BORDE);
         linea.setPreferredSize(new Dimension(10, 1));
-        linea.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
-        linea.setAlignmentX(Component.LEFT_ALIGNMENT);
-        sur.add(linea);
-        sur.add(javax.swing.Box.createVerticalStrut(14));
+        acciones.add(linea, BorderLayout.NORTH);
 
-        // ----- Botones -----
-        btnRegistrarJuego = new BotonRedondo("Registrar nuevo juego", Glifo.MAS, ACENTO, ACENTO.brighter(), null);
+        btnRegistrarJuego = new BotonRedondo("Registrar", Glifo.MAS, ACENTO, ACENTO.brighter(), null);
+        btnRegistrarJuego.setToolTipText("Registrar un juego nuevo");
         btnRegistrarJuego.addActionListener(e -> new VistaRegistrarJuego(this, true, controller).setVisible(true));
-        btnRegistrarJuego.setAlignmentX(Component.LEFT_ALIGNMENT);
-        btnRegistrarJuego.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
-        sur.add(btnRegistrarJuego);
-        sur.add(javax.swing.Box.createVerticalStrut(12));
-
-        btnEditarJuego = new BotonRedondo("Editar juego", Glifo.LAPIZ, PANEL_SECUNDARIO, HOVER_SECUNDARIO, BORDE);
+        btnEditarJuego = new BotonRedondo("Editar", Glifo.LAPIZ, PANEL_SECUNDARIO, HOVER_SECUNDARIO, BORDE);
+        btnEditarJuego.setToolTipText("Editar el juego seleccionado");
         btnEditarJuego.addActionListener(e -> editarSeleccionado());
-        btnEliminarJuego = new BotonRedondo("Eliminar juego", Glifo.BASURA, ROJO_OSCURO, HOVER_ROJO, ROJO);
+        btnEliminarJuego = new BotonRedondo("Eliminar", Glifo.BASURA, ROJO_OSCURO, HOVER_ROJO, ROJO);
+        btnEliminarJuego.setToolTipText("Eliminar el juego seleccionado");
         btnEliminarJuego.addActionListener(e -> eliminarSeleccionado());
 
-        JPanel fila = new JPanel(new GridLayout(1, 2, 12, 0));
-        fila.setOpaque(false);
-        fila.setAlignmentX(Component.LEFT_ALIGNMENT);
-        fila.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
-        fila.add(btnEditarJuego);
-        fila.add(btnEliminarJuego);
-        sur.add(fila);
+        JPanel botones = new JPanel(new GridLayout(1, 3, 12, 0));
+        botones.setOpaque(false);
+        // Tres en una fila: algo menos de margen y letra para que quepan con la ventana al minimo
+        for (BotonRedondo b : new BotonRedondo[]{btnRegistrarJuego, btnEditarJuego, btnEliminarJuego}) {
+            b.setFont(new Font(FUENTE, Font.PLAIN, 17));
+            b.setIconTextGap(8);
+            b.setMargin(new Insets(0, 8, 0, 8));
+        }
+        botones.add(btnRegistrarJuego);
+        botones.add(btnEditarJuego);
+        botones.add(btnEliminarJuego);
+        acciones.add(botones, BorderLayout.SOUTH);
 
-        tarjeta.add(sur, BorderLayout.SOUTH);
+        // Datos pegados a la portada y botones al fondo; el espacio que sobre queda entre ambos
+        JPanel sur = new JPanel(new BorderLayout(0, 10));
+        sur.setOpaque(false);
+        sur.add(info, BorderLayout.NORTH);
+        sur.add(acciones, BorderLayout.SOUTH);
+
+        tarjeta.setLayout(new LayoutProporcional(portada, sur, PROPORCION_PORTADA, 14));
+        tarjeta.add(portada);
+        tarjeta.add(sur);
         return tarjeta;
     }
 
-    private void agregarFila(JPanel panel, int fila, String titulo, JComponent valor) {
+    private static JLabel etiquetaDato(String titulo) {
         JLabel lbl = new JLabel(titulo);
-        lbl.setFont(new Font(FUENTE, Font.BOLD, 20));
+        lbl.setFont(new Font(FUENTE, Font.BOLD, 15));
         lbl.setForeground(TEXTO_SECUNDARIO);
-        lbl.setPreferredSize(new Dimension(170, 36));
+        return lbl;
+    }
 
+    private static JLabel valorFicha() {
+        JLabel lbl = new JLabel("-");
+        lbl.setFont(new Font(FUENTE, Font.PLAIN, 18));
+        lbl.setForeground(TEXTO);
+        return lbl;
+    }
+
+    /**
+     * Etiqueta + valor en la fila 'fila' de la ficha, empezando en la columna 'col' (0 o 2).
+     * 'ancho': columnas que ocupa el valor (3 = hasta el final de la fila).
+     */
+    private static void agregarDato(JPanel panel, int fila, int col, String titulo, JComponent valor, int ancho) {
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = fila;
-        c.insets = new Insets(4, 4, 4, 0);
         c.anchor = GridBagConstraints.WEST;
+        c.insets = new Insets(3, col == 0 ? 2 : 12, 3, 8);
+        c.gridx = col;
+        panel.add(etiquetaDato(titulo), c);
 
-        c.gridx = 0;
-        panel.add(lbl, c);
-
-        c.gridx = 1;
+        c.gridx = col + 1;
+        c.gridwidth = ancho;
         c.weightx = 1;
+        c.insets = new Insets(3, 0, 3, 0);
+        // Lo que ocupa toda la fila se estira (el nombre se corta si no cabe); el resto, solo lo que necesita
+        c.fill = ancho > 1 ? GridBagConstraints.HORIZONTAL : GridBagConstraints.NONE;
         panel.add(valor, c);
     }
 
@@ -711,6 +728,7 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
     private void mostrarDetalle(Juego j) {
         if (j == null) {
             txtNombre.setText("-");
+            txtNombre.setToolTipText(null);
             txtFechaFin.setText("-");
             txtPlatinado.setText("-");
             txtPlatinado.setIcon(null);
@@ -724,6 +742,7 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
             return;
         }
         txtNombre.setText(j.getName());
+        txtNombre.setToolTipText(j.getName());
         txtFechaFin.setText(j.getEndDate() != null
                 ? new SimpleDateFormat("dd/MM/yyyy").format(j.getEndDate()) : "Sin fecha");
         String horas = ListaController.horasParaMostrar(j.getHoras());

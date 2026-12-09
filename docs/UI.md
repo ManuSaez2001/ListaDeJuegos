@@ -57,6 +57,11 @@ Los valores viven en `Vistas/Tema.java` y los componentes en `Vistas/` (no redef
 - **Iconos**: `Glifo` + `GlyphIcon` dibujados con Java2D (sin archivos).
 - **Spinner** (carga): arco `ACENTO` girando sobre anillo `BORDE`, 56 px, centrado con un texto plain 18 `TEXTO_SECUNDARIO` debajo ("Cargando…"). Toda carga lenta (leer portadas, etc.) va en un `SwingWorker` fuera del EDT y muestra el spinner mientras tanto; los componentes Swing se crean en el EDT (`done()`).
 
+## Ficha del juego (Biblioteca, tarjeta derecha)
+- La portada (`PortadaPanel`) ocupa el 58 % del alto de la tarjeta (`LayoutProporcional`); el resto es para los datos y los botones. Si la ventana es tan baja que no caben, la portada cede lo necesario (los datos nunca se recortan).
+- Datos compactos, de a pares (`GridBagLayout` de 4 columnas): Nombre (bold 22, fila entera, se corta con "…" y el completo va en el tooltip); Finalizado | Horas; Platinado | Rejugado; Tier (píldora) y Ranking (bold 28 `ACENTO`) en la misma fila. Etiquetas bold 15 `TEXTO_SECUNDARIO`, valores plain 18 `TEXTO`.
+- Los datos van pegados a la portada y debajo, al fondo de la tarjeta, separador y los tres botones en una fila: Registrar (principal) / Editar (secundario) / Eliminar (peligro), letra 17, con tooltip. Tiene que caber todo sin cortes con la ventana al mínimo (900 × 600).
+
 ## Diálogos de nombre de lista (`DialogoNombreLista`)
 - Nueva lista, primera lista (FTUE), migrar `lista.json` e importar usan el mismo diálogo: `TarjetaPanel` con título bold 26 e icono `ACENTO`, separador, explicación plain 17 `TEXTO_SECUNDARIO`, etiqueta "Nombre de la lista" y campo con placeholder.
 - Los errores de validación se muestran debajo del campo (plain 16, `ROJO.brighter()`) y el diálogo sigue abierto; nada de ventanas de error encadenadas.
