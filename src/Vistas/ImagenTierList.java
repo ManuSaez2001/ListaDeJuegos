@@ -1,6 +1,7 @@
 package Vistas;
 
 import Modelo.Tier;
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -49,8 +50,10 @@ final class ImagenTierList {
      * @param titulo  texto de la cabecera (p. ej. el nombre de la lista)
      * @param portadas una fila por tier, en el orden de la lista (el mapa tiene que mantener el
      *                 orden, p. ej. LinkedHashMap), con sus portadas ya escaladas a 'altoPortada'
+     *                 y con sus marcas (platino, nuevo) ya dibujadas
+     * @param nuevos   cuantos juegos estan marcados como nuevos; si hay, la cabecera lleva la leyenda
      */
-    static BufferedImage dibujar(String titulo, Map<Tier, List<BufferedImage>> portadas, Color fondoFila,
+    static BufferedImage dibujar(String titulo, Map<Tier, List<BufferedImage>> portadas, int nuevos, Color fondoFila,
             int anchoEtiqueta, int separacionEtiqueta, int altoPortada, int separacion) {
         Objects.requireNonNull(portadas, "portadas");
         int anchoPortadas = ANCHO - 2 * MARGEN - anchoEtiqueta - separacionEtiqueta;
@@ -76,7 +79,7 @@ final class ImagenTierList {
             g.setColor(FONDO);
             g.fillRect(0, 0, ANCHO, total);
 
-            dibujarCabecera(g, titulo, contar(portadas));
+            dibujarCabecera(g, titulo, contar(portadas), nuevos);
 
             int y = MARGEN + ALTO_CABECERA;
             int xPortadas = MARGEN + anchoEtiqueta + separacionEtiqueta;
@@ -112,7 +115,7 @@ final class ImagenTierList {
         return n;
     }
 
-    private static void dibujarCabecera(Graphics2D g, String titulo, int juegos) {
+    private static void dibujarCabecera(Graphics2D g, String titulo, int juegos, int nuevos) {
         Font fTitulo = fuente(Font.BOLD, 26);
         FontMetrics fm = g.getFontMetrics(fTitulo);
         int base = MARGEN + fm.getAscent();
@@ -125,7 +128,39 @@ final class ImagenTierList {
         FontMetrics fmDetalle = g.getFontMetrics(fDetalle);
         g.setFont(fDetalle);
         g.setColor(TEXTO_SECUNDARIO);
-        g.drawString(detalle, ANCHO - MARGEN - fmDetalle.stringWidth(detalle), base);
+        int xDetalle = ANCHO - MARGEN - fmDetalle.stringWidth(detalle);
+        g.drawString(detalle, xDetalle, base);
+        if (nuevos > 0) {
+            dibujarLeyendaNuevos(g, nuevos, MARGEN + fm.stringWidth(titulo) + 24, xDetalle - 28, base, fmDetalle);
+        }
+    }
+
+    /**
+     * "[recuadro rojo] 3 nuevos desde la última vez", terminando en 'xFin': explica la marca a
+     * quien ve la imagen sin conocer la app. Si no cabe despues del titulo (que termina antes de
+     * 'xMinimo') queda solo "3 nuevos".
+     */
+    private static void dibujarLeyendaNuevos(Graphics2D g, int nuevos, int xMinimo, int xFin, int base,
+                                             FontMetrics fm) {
+        String corto = nuevos == 1 ? "1 nuevo" : nuevos + " nuevos";
+        String texto = corto + " desde la última vez";
+        int lado = 16;
+        if (xFin - fm.stringWidth(texto) - 10 - lado < xMinimo) {
+            texto = corto;
+        }
+        int xTexto = xFin - fm.stringWidth(texto);
+        int xMuestra = xTexto - 10 - lado;
+        int yMuestra = base - fm.getAscent() + (fm.getAscent() - lado) / 2 + 1;
+        Graphics2D g2 = (Graphics2D) g.create();
+        try {
+            g2.setColor(InsigniaNuevo.COLOR);
+            g2.setStroke(new BasicStroke(3));
+            g2.drawRect(xMuestra, yMuestra, lado, lado);
+        } finally {
+            g2.dispose();
+        }
+        g.setColor(TEXTO);
+        g.drawString(texto, xTexto, base);
     }
 
     /** Nombre del tier centrado, en el color ya puesto en 'g' (ver ajustarNombre). */

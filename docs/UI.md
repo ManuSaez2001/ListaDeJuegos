@@ -76,6 +76,10 @@ Los valores viven en `Vistas/Tema.java` y los componentes en `Vistas/` (no redef
 - Portadas de 110 px de alto en `PanelPortadas` (flujo con saltos de línea; la altura se ajusta al ancho de la ventana).
 - Barra superior: aviso temporal (plain 16, `TEXTO_SECUNDARIO`) a la izquierda y botones secundarios de 38 px "Copiar imagen" / "Guardar PNG" a la derecha. La imagen exportada (`ImagenTierList`) tiene ancho fijo de 1000 px, cabecera con el nombre de la lista y el número de juegos, y todas las filas (no solo lo visible).
 - Juegos platinados: trofeo en la esquina superior derecha de la portada (también en la portada arrastrada y en la imagen exportada).
+- Juegos "nuevos" (para que quien vea la imagen sepa qué se jugó desde la última vez que se compartió): clic derecho en una portada abre un menú emergente con "Marcar como nuevo" (glifo `ESTRELLA`) o "Quitar marca de nuevo" (`CRUZ`) y, si hay marcados, "Quitar todas las marcas (N)". Solo en memoria (`Lista`): no se guardan en el JSON y se pierden al cerrar la app o abrir otra lista.
+  - Marca (`InsigniaNuevo`): recuadro rojo `255,59,59` de 4 px por dentro del borde de la portada con una línea oscura interior, y etiqueta "NUEVO" bold 11 abajo al centro (el trofeo va arriba a la derecha). Igual en pantalla, en la portada arrastrada y en la imagen exportada; el tooltip añade "· Nuevo".
+  - Con alguno marcado, la barra muestra a la izquierda de "Añadir tier" el botón secundario "Quitar nuevos (N)" con la estrella en el rojo de la marca. Marcar uno muestra el aviso temporal.
+  - Imagen exportada: la cabecera añade, a la izquierda del número de juegos, un recuadro rojo de 16 px y "N nuevos desde la última vez" (`TEXTO`, plain 16); si no cabe después del título queda "N nuevos".
 - Hover sobre una portada: tooltip con el nombre del juego (bold 15, `TEXTO` sobre `PANEL`, borde `BORDE`, padding 6/12). No aparece mientras se arrastra una portada; si estaba visible al empezar, se cierra.
 - Drag & drop: la portada sigue al mouse (85 % opaca, borde `ACENTO`), un hueco punteado `ACENTO` marca dónde caerá y las demás se corren en tiempo real; autoscroll cerca de los bordes.
 

@@ -496,6 +496,24 @@ public class Sistema {
         guardarDatos();
     }
 
+    // ---------- Juegos "nuevos": solo en memoria, no se guardan (ver Lista) ----------
+
+    public boolean esNuevo(Juego juego) {
+        return lista.esNuevo(juego);
+    }
+
+    public int cantidadNuevos() {
+        return lista.cantidadNuevos();
+    }
+
+    public void marcarNuevo(Juego juego, boolean nuevo) {
+        lista.marcarNuevo(juego, nuevo);
+    }
+
+    public void quitarNuevos() {
+        lista.quitarNuevos();
+    }
+
     public int obtenerRangoDeJuego(Juego juego){
         return lista.getRank(juego);
     }

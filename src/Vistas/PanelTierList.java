@@ -118,6 +118,9 @@ class PanelTierList extends JPanel {
     private final JLabel aviso = new JLabel(" ");
     private final BotonRedondo btnAgregarTier =
             new BotonRedondo("Añadir tier", Glifo.MAS, PANEL_SECUNDARIO, HOVER_SECUNDARIO, BORDE);
+    /** Solo visible si hay juegos marcados como nuevos. */
+    private final BotonRedondo btnQuitarNuevos =
+            new BotonRedondo("", Glifo.ESTRELLA, PANEL_SECUNDARIO, HOVER_SECUNDARIO, BORDE);
     private final Timer borrarAviso = new Timer(DURACION_AVISO_MS, e -> aviso.setText(" "));
     private boolean desactualizada = true;
     /** Hay una portada arrastrandose: ninguna portada muestra su tooltip. */
@@ -158,7 +161,7 @@ class PanelTierList extends JPanel {
         add(crearCargando(), CARTA_CARGANDO);
     }
 
-    /** Aviso a la izquierda; Añadir tier, Copiar imagen y Guardar PNG a la derecha. */
+    /** Aviso a la izquierda; Quitar nuevos (si hay), Añadir tier, Copiar imagen y Guardar PNG a la derecha. */
     private JPanel crearBarra() {
         aviso.setFont(fuente(Font.PLAIN, 16));
         aviso.setForeground(TEXTO_SECUNDARIO);
@@ -168,10 +171,18 @@ class PanelTierList extends JPanel {
         btnAgregarTier.setPreferredSize(new Dimension(160, 38));
         btnAgregarTier.addActionListener(e -> agregarTier(Integer.MAX_VALUE));
 
+        btnQuitarNuevos.setFont(fuente(Font.PLAIN, 16));
+        btnQuitarNuevos.setIcon(new GlyphIcon(Glifo.ESTRELLA, 20, InsigniaNuevo.COLOR));   // el rojo de la marca
+        btnQuitarNuevos.setToolTipText("Quita la marca de nuevo de todos los juegos. "
+                + "Las marcas no se guardan: se pierden al cerrar la app o abrir otra lista");
+        btnQuitarNuevos.addActionListener(e -> controller.quitarNuevos());
+        btnQuitarNuevos.setVisible(false);
+
         BotonRedondo copiar = new BotonRedondo("Copiar imagen", Glifo.COPIAR, PANEL_SECUNDARIO, HOVER_SECUNDARIO, BORDE);
         copiar.setFont(fuente(Font.PLAIN, 16));
         copiar.setPreferredSize(new Dimension(180, 38));
-        copiar.setToolTipText("Copia la tier list completa (" + ImagenTierList.ANCHO + " px de ancho) al portapapeles");
+        copiar.setToolTipText("Copia la tier list completa (" + ImagenTierList.ANCHO + " px de ancho) al portapapeles. "
+                + "Clic derecho en una portada para marcarla como nueva");
         copiar.addActionListener(e -> copiarImagen());
 
         BotonRedondo guardar = new BotonRedondo("Guardar PNG", Glifo.GUARDAR, PANEL_SECUNDARIO, HOVER_SECUNDARIO, BORDE);
@@ -181,6 +192,7 @@ class PanelTierList extends JPanel {
 
         JPanel botones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
         botones.setOpaque(false);
+        botones.add(btnQuitarNuevos);
         botones.add(btnAgregarTier);
         botones.add(copiar);
         botones.add(guardar);
@@ -396,6 +408,7 @@ class PanelTierList extends JPanel {
         btnAgregarTier.setEnabled(controller.puedeAgregarTier());
         btnAgregarTier.setToolTipText(controller.puedeAgregarTier() ? "Agrega un tier al final de la lista"
                 : "Una lista puede tener como mucho " + Lista.MAX_TIERS + " tiers");
+        actualizarBotonNuevos();
 
         Map<String, Juego> faltan = new HashMap<>();
         for (List<Juego> js : juegos.values()) {
@@ -448,6 +461,46 @@ class PanelTierList extends JPanel {
         };
         carga = nueva;
         nueva.execute();
+    }
+
+    private void actualizarBotonNuevos() {
+        int n = controller.cantidadNuevos();
+        btnQuitarNuevos.setVisible(n > 0);
+        btnQuitarNuevos.setText("Quitar nuevos (" + n + ")");
+        btnQuitarNuevos.setPreferredSize(null);
+        // Ancho segun el texto (cambia con el numero), con el mismo aire que los demas botones
+        btnQuitarNuevos.setPreferredSize(new Dimension(btnQuitarNuevos.getPreferredSize().width + 24, 38));
+        btnQuitarNuevos.revalidate();
+    }
+
+    // =====================================================================
+    //  Juegos "nuevos" (se destacan en la imagen exportada)
+    // =====================================================================
+
+    /** Menu del clic derecho en una portada. */
+    private void mostrarMenuPortada(Juego juego, Component origen, int x, int y) {
+        boolean nuevo = controller.esNuevo(juego);
+        JPopupMenu menu = menuEmergente();
+        if (nuevo) {
+            menu.add(itemMenu("Quitar marca de nuevo", Glifo.CRUZ, false, () -> controller.marcarNuevo(juego, false)));
+        } else {
+            menu.add(itemMenu("Marcar como nuevo", Glifo.ESTRELLA, false, () -> {
+                controller.marcarNuevo(juego, true);
+                mostrarAviso("\"" + juego.getName() + "\" saldrá destacado como nuevo en la imagen");
+            }));
+        }
+        int total = controller.cantidadNuevos();
+        if (total > 0) {
+            menu.addSeparator();
+            menu.add(itemMenu("Quitar todas las marcas (" + total + ")", null, false, controller::quitarNuevos));
+        }
+        menu.show(origen, x, y);
+    }
+
+    /** Portada tal como sale en la imagen exportada (y al arrastrarla): con sus marcas. */
+    private BufferedImage imagenConMarcas(PortadaArrastrable p) {
+        BufferedImage img = p.juego.isPlatinado() ? InsigniaPlatino.conInsignia(p.imagen, LADO_INSIGNIA) : p.imagen;
+        return controller.esNuevo(p.juego) ? InsigniaNuevo.conMarca(img) : img;
     }
 
     /** Si cambia el archivo (o su fecha de modificacion) la clave cambia y se vuelve a leer. */
@@ -509,12 +562,12 @@ class PanelTierList extends JPanel {
             List<BufferedImage> l = new ArrayList<>();
             for (Component c : fila.getValue().getComponents()) {
                 if (c instanceof PortadaArrastrable p) {
-                    l.add(p.juego.isPlatinado() ? InsigniaPlatino.conInsignia(p.imagen, LADO_INSIGNIA) : p.imagen);
+                    l.add(imagenConMarcas(p));
                 }
             }
             imagenes.put(fila.getKey(), l);
         }
-        return ImagenTierList.dibujar(tituloImagen(), imagenes, FONDO_FILA,
+        return ImagenTierList.dibujar(tituloImagen(), imagenes, controller.cantidadNuevos(), FONDO_FILA,
                 ANCHO_ETIQUETA, SEPARACION_ETIQUETA, ALTO_PORTADA, PanelPortadas.SEPARACION);
     }
 
@@ -598,6 +651,9 @@ class PanelTierList extends JPanel {
         @Override
         protected void paintComponent(Graphics g) {
             super.paintComponent(g);
+            if (controller.esNuevo(juego)) {
+                InsigniaNuevo.dibujar((Graphics2D) g, getWidth(), getHeight());
+            }
             if (juego.isPlatinado()) {
                 InsigniaPlatino.dibujarEnEsquina((Graphics2D) g, getWidth(), LADO_INSIGNIA);
             }
@@ -608,7 +664,7 @@ class PanelTierList extends JPanel {
             if (arrastrandoPortada) {
                 return null;
             }
-            return juego.getName();
+            return controller.esNuevo(juego) ? juego.getName() + " · Nuevo" : juego.getName();
         }
 
         @Override
@@ -717,6 +773,9 @@ class PanelTierList extends JPanel {
         public void mousePressed(MouseEvent e) {
             if (SwingUtilities.isLeftMouseButton(e)) {
                 inicio = e.getPoint();
+            } else if (SwingUtilities.isRightMouseButton(e) && !arrastrando) {
+                ocultarTooltip(portada);
+                mostrarMenuPortada(portada.juego, portada, e.getX(), e.getY());
             }
         }
 
@@ -773,8 +832,7 @@ class PanelTierList extends JPanel {
             padre.repaint();
 
             capa = SwingUtilities.getRootPane(PanelTierList.this).getLayeredPane();
-            flotante = new ImagenFlotante(portada.juego.isPlatinado()
-                    ? InsigniaPlatino.conInsignia(portada.imagen, LADO_INSIGNIA) : portada.imagen);
+            flotante = new ImagenFlotante(imagenConMarcas(portada));
             capa.add(flotante, JLayeredPane.DRAG_LAYER);
             portada.setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
         }

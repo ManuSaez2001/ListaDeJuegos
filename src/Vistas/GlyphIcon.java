@@ -137,6 +137,24 @@ class GlyphIcon implements Icon {
                 g2.draw(agujas);
                 break;
             }
+            case ESTRELLA: {
+                // Estrella de 5 puntas rellena
+                Path2D estrella = new Path2D.Float();
+                for (int i = 0; i < 10; i++) {
+                    double radio = (i % 2 == 0 ? 0.42 : 0.18) * s;
+                    double angulo = -Math.PI / 2 + i * Math.PI / 5;
+                    float px = (float) (s * 0.5 + radio * Math.cos(angulo));
+                    float py = (float) (s * 0.53 + radio * Math.sin(angulo));
+                    if (i == 0) {
+                        estrella.moveTo(px, py);
+                    } else {
+                        estrella.lineTo(px, py);
+                    }
+                }
+                estrella.closePath();
+                g2.fill(estrella);
+                break;
+            }
             case COPIAR: {
                 g2.draw(new RoundRectangle2D.Float(s * 0.34f, s * 0.12f, s * 0.54f, s * 0.6f, 4, 4));
                 Path2D atras = new Path2D.Float();
