@@ -21,6 +21,12 @@ public class Lista extends Observable {
     private final ArrayList<Tier> tiers = new ArrayList<>();
     /** Juegos de cada tier, en orden de ranking. Clave: id del tier. */
     private final Map<String, ArrayList<Juego>> porTier = new LinkedHashMap<>();
+    /**
+     * Juegos marcados como "nuevos" para destacarlos en la imagen exportada de la tier list.
+     * Solo en memoria (no se guarda en el archivo): se vacia al cerrar la app o cargar otra
+     * lista. Por identidad: dos juegos iguales segun equals son marcas distintas.
+     */
+    private final Set<Juego> nuevos = Collections.newSetFromMap(new IdentityHashMap<>());
 
     /** Cuantos tiers puede tener una lista (siempre al menos 1). */
     public static final int MAX_TIERS = 12;
@@ -29,8 +35,9 @@ public class Lista extends Observable {
      * nuevoJuego: cambio un juego (alta, baja, edicion o movimiento) o se cargo otra lista.
      * tiers: se agrego, edito, movio o elimino un tier (los juegos de un tier eliminado ya
      * estan en su tier de destino).
+     * nuevos: se marco o desmarco un juego como "nuevo" (no cambia nada que se guarde).
      */
-    public enum Eventos{nuevoJuego, tiers};
+    public enum Eventos{nuevoJuego, tiers, nuevos};
 
     public Lista(){
         ponerTiers(Tier.porDefecto());
@@ -76,6 +83,7 @@ public class Lista extends Observable {
     /** Vacia todo el contenido y vuelve a los tiers por defecto. Conserva los observadores. */
     public void limpiar() {
         juegos = new ArrayList<>();
+        nuevos.clear();
         ponerTiers(Tier.porDefecto());
     }
 
@@ -124,6 +132,7 @@ public class Lista extends Observable {
         Objects.requireNonNull(ordenPorTier, "ordenPorTier");
         ponerTiers(nuevosTiers);
         juegos = new ArrayList<>();
+        nuevos.clear();
         Set<Juego> ubicados = Collections.newSetFromMap(new IdentityHashMap<>());
         Set<Juego> enJuegos = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Juego j : nuevosJuegos) {
@@ -281,7 +290,7 @@ public class Lista extends Observable {
      * si el usuario escribe rank N, pasar N - 1.
      */
     public void editarJuego(Juego juego, String nombre, Tier tier, int indice, String imagen, Date fecha,
-                            boolean platinado, Double horas) {
+                            boolean platinado, boolean rejugado, Double horas) {
         ArrayList<Juego> destino = getLista(tier);
         listaDe(juego).remove(juego);   // se saca del tier ANTERIOR
         juego.setName(nombre);
@@ -289,6 +298,7 @@ public class Lista extends Observable {
         juego.setImage(imagen);
         juego.setEndDate(fecha);
         juego.setPlatinado(platinado);
+        juego.setRejugado(rejugado);
         juego.setHoras(horas);
         insertar(destino, juego, indice);
         avisar(Eventos.nuevoJuego);
@@ -330,6 +340,47 @@ public class Lista extends Observable {
     public void eliminarJuego(Juego juego) {
         juegos.remove(juego);
         listaDe(juego).remove(juego);
+        nuevos.remove(juego);
         avisar(Eventos.nuevoJuego);
+    }
+
+    // ---------- Juegos "nuevos" (solo en memoria) ----------
+
+    public boolean esNuevo(Juego juego) {
+        return nuevos.contains(juego);
+    }
+
+    public int cantidadNuevos() {
+        return nuevos.size();
+    }
+
+    /** Marca o desmarca 'juego' como nuevo. Un juego que no es de esta lista no se marca. */
+    public void marcarNuevo(Juego juego, boolean nuevo) {
+        Objects.requireNonNull(juego, "juego");
+        if (nuevo && !contiene(juego)) {
+            throw new IllegalArgumentException("El juego no es de esta lista: " + juego.getName());
+        }
+        boolean cambio = nuevo ? nuevos.add(juego) : nuevos.remove(juego);
+        if (cambio) {
+            avisar(Eventos.nuevos);
+        }
+    }
+
+    /** Quita todas las marcas de nuevo. */
+    public void quitarNuevos() {
+        if (!nuevos.isEmpty()) {
+            nuevos.clear();
+            avisar(Eventos.nuevos);
+        }
+    }
+
+    /** Por identidad (Juego.equals compara nombre y fecha). */
+    private boolean contiene(Juego juego) {
+        for (Juego j : juegos) {
+            if (j == juego) {
+                return true;
+            }
+        }
+        return false;
     }
 }

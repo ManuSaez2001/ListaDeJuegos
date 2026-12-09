@@ -70,4 +70,23 @@ public class TierListController {
     public void moverJuego(Juego juego, Tier tier, int indice) throws IOException {
         sistema.moverJuego(juego, tier, indice);
     }
+
+    // Juegos "nuevos": se destacan en la imagen exportada. Solo en memoria: no se guardan y se
+    // pierden al cerrar la app o abrir otra lista.
+
+    public boolean esNuevo(Juego juego) {
+        return sistema.esNuevo(juego);
+    }
+
+    public int cantidadNuevos() {
+        return sistema.cantidadNuevos();
+    }
+
+    public void marcarNuevo(Juego juego, boolean nuevo) {
+        sistema.marcarNuevo(juego, nuevo);
+    }
+
+    public void quitarNuevos() {
+        sistema.quitarNuevos();
+    }
 }

@@ -137,6 +137,51 @@ class GlyphIcon implements Icon {
                 g2.draw(agujas);
                 break;
             }
+            case REJUGAR: {
+                // Dos flechas en circulo, cada una de ~140 grados con su punta
+                float r = s * 0.32f;
+                float cx = s * 0.5f;
+                float cy = s * 0.5f;
+                for (int i = 0; i < 2; i++) {
+                    float inicio = 30 + i * 180;
+                    float barrido = 130;
+                    g2.draw(new Arc2D.Float(cx - r, cy - r, 2 * r, 2 * r, inicio, barrido, Arc2D.OPEN));
+                    // Arc2D gira en sentido antihorario: la punta sigue la tangente en el final del arco
+                    double a = Math.toRadians(inicio + barrido);
+                    double ex = cx + r * Math.cos(a);
+                    double ey = cy - r * Math.sin(a);
+                    double tx = -Math.sin(a);   // tangente (sentido del giro)
+                    double ty = -Math.cos(a);
+                    double nx = Math.cos(a);    // normal (hacia fuera)
+                    double ny = -Math.sin(a);
+                    double largo = s * 0.2;
+                    Path2D punta = new Path2D.Double();
+                    punta.moveTo(ex + tx * largo * 0.6, ey + ty * largo * 0.6);
+                    punta.lineTo(ex + nx * largo * 0.55, ey + ny * largo * 0.55);
+                    punta.lineTo(ex - nx * largo * 0.55, ey - ny * largo * 0.55);
+                    punta.closePath();
+                    g2.fill(punta);
+                }
+                break;
+            }
+            case ESTRELLA: {
+                // Estrella de 5 puntas rellena
+                Path2D estrella = new Path2D.Float();
+                for (int i = 0; i < 10; i++) {
+                    double radio = (i % 2 == 0 ? 0.42 : 0.18) * s;
+                    double angulo = -Math.PI / 2 + i * Math.PI / 5;
+                    float px = (float) (s * 0.5 + radio * Math.cos(angulo));
+                    float py = (float) (s * 0.53 + radio * Math.sin(angulo));
+                    if (i == 0) {
+                        estrella.moveTo(px, py);
+                    } else {
+                        estrella.lineTo(px, py);
+                    }
+                }
+                estrella.closePath();
+                g2.fill(estrella);
+                break;
+            }
             case COPIAR: {
                 g2.draw(new RoundRectangle2D.Float(s * 0.34f, s * 0.12f, s * 0.54f, s * 0.6f, 4, 4));
                 Path2D atras = new Path2D.Float();

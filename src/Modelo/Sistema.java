@@ -60,7 +60,7 @@ public class Sistema {
      * registro nada). IOException: el juego quedo registrado pero no se pudo guardar el archivo.
      */
     public void registrarJuego(String name, Tier tier, String imageRoute, Date endDate, boolean platinado,
-                               Double horas) throws FormatException, IOException {
+                               boolean rejugado, Double horas) throws FormatException, IOException {
         if(name == null || name.isBlank()){
             throw new FormatException("El nombre del juego no puede estar vacio");
         }
@@ -70,7 +70,7 @@ public class Sistema {
         Path archivo = RutasImagenes.resolver(imageRoute);
         // Sin imagen se guarda "" y las vistas muestran el placeholder
         String rutaNueva = archivo == null ? "" : copiarImagenADirectorio(archivo, name, null);
-        Juego nuevoJuego = new Juego(name,tier.getId(),rutaNueva,endDate,platinado,horas);
+        Juego nuevoJuego = new Juego(name,tier.getId(),rutaNueva,endDate,platinado,rejugado,horas);
         lista.registrarJuego(nuevoJuego);
         guardarDatos();
     }
@@ -331,7 +331,7 @@ public class Sistema {
      * fallo el guardado o el borrado de la portada anterior.
      */
     public void editarJuego(String name, Tier tierReal, int rango, String imageRoute,
-                            Date fechaFin, boolean platinado, Double horas, Juego juegoOg)
+                            Date fechaFin, boolean platinado, boolean rejugado, Double horas, Juego juegoOg)
             throws FormatException, IOException {
         if (name == null || name.isBlank()) {
             throw new FormatException("El nombre del juego no puede estar vacio");
@@ -364,7 +364,7 @@ public class Sistema {
             }
         }
 
-        lista.editarJuego(juegoOg, name, tierReal, rango - 1, rutaNueva, fechaFin, platinado, horas);
+        lista.editarJuego(juegoOg, name, tierReal, rango - 1, rutaNueva, fechaFin, platinado, rejugado, horas);
         guardarDatos();
         borrarImagenSiNoSeUsa(aBorrar, juegoOg);
     }
@@ -494,6 +494,24 @@ public class Sistema {
     public void moverJuego(Juego juego, Tier tier, int indice) throws IOException {
         lista.moverJuego(juego, tier, indice);
         guardarDatos();
+    }
+
+    // ---------- Juegos "nuevos": solo en memoria, no se guardan (ver Lista) ----------
+
+    public boolean esNuevo(Juego juego) {
+        return lista.esNuevo(juego);
+    }
+
+    public int cantidadNuevos() {
+        return lista.cantidadNuevos();
+    }
+
+    public void marcarNuevo(Juego juego, boolean nuevo) {
+        lista.marcarNuevo(juego, nuevo);
+    }
+
+    public void quitarNuevos() {
+        lista.quitarNuevos();
     }
 
     public int obtenerRangoDeJuego(Juego juego){

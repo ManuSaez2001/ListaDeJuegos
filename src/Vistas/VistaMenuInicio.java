@@ -71,6 +71,7 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
     private JLabel txtNombre;
     private JLabel txtFechaFin;
     private JLabel txtPlatinado;
+    private JLabel txtRejugado;
     private JLabel txtHoras;
     private JLabel txtRank;
     private PildoraLabel pildoraTier;
@@ -279,6 +280,11 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         txtPlatinado.setForeground(TEXTO);
         txtPlatinado.setIconTextGap(10);
 
+        txtRejugado = new JLabel("-");
+        txtRejugado.setFont(new Font(FUENTE, Font.PLAIN, 22));
+        txtRejugado.setForeground(TEXTO);
+        txtRejugado.setIconTextGap(10);
+
         txtHoras = new JLabel("-");
         txtHoras.setFont(new Font(FUENTE, Font.PLAIN, 22));
         txtHoras.setForeground(TEXTO);
@@ -293,8 +299,9 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         agregarFila(info, 1, "Finalizado en:", txtFechaFin);
         agregarFila(info, 2, "Horas jugadas:", txtHoras);
         agregarFila(info, 3, "Platinado:", txtPlatinado);
-        agregarFila(info, 4, "Tier:", pildoraTier);
-        agregarFila(info, 5, "Ranking:", txtRank);
+        agregarFila(info, 4, "Rejugado:", txtRejugado);
+        agregarFila(info, 5, "Tier:", pildoraTier);
+        agregarFila(info, 6, "Ranking:", txtRank);
         sur.add(info);
         sur.add(javax.swing.Box.createVerticalStrut(10));
 
@@ -707,6 +714,8 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
             txtFechaFin.setText("-");
             txtPlatinado.setText("-");
             txtPlatinado.setIcon(null);
+            txtRejugado.setText("-");
+            txtRejugado.setIcon(null);
             txtHoras.setText("-");
             pildoraTier.setText("-");
             pildoraTier.setColorTier(null);
@@ -721,6 +730,8 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         txtHoras.setText(horas != null ? horas : "Sin registrar");
         txtPlatinado.setText(j.isPlatinado() ? "Sí" : "No");
         txtPlatinado.setIcon(j.isPlatinado() ? InsigniaPlatino.icono(24) : null);
+        txtRejugado.setText(j.isRejugado() ? "Sí" : "No");
+        txtRejugado.setIcon(j.isRejugado() ? InsigniaRejugado.icono(24) : null);
         Tier tier = controller.getTierDe(j);
         pildoraTier.setText(tier == null ? "-" : tier.getNombre());
         pildoraTier.setColorTier(tier == null ? null : Color.decode(tier.getColor()));
