@@ -85,7 +85,7 @@ public class ListaController implements Observador{
     }
 
     public boolean registrarJuego(String name, Object tier, String imageRoute, LocalDate fecha, boolean platinado,
-                                  String horas) {
+                                  boolean rejugado, String horas) {
         try{
             Tier tierReal = tier instanceof Tier t ? t : null;   // Sistema avisa si no es valido
             Date fechaFin = aDate(fecha);
@@ -95,7 +95,7 @@ public class ListaController implements Observador{
                 vistaRegJuego.mostrarError(errorImagen);
                 return false;
             }
-            sistema.registrarJuego(name, tierReal, imageRoute, fechaFin, platinado, horasJugadas);
+            sistema.registrarJuego(name, tierReal, imageRoute, fechaFin, platinado, rejugado, horasJugadas);
             return true;
         }catch(IOException e){
             // El juego quedo registrado; se reintentara guardar al cerrar o cambiar de lista
@@ -137,7 +137,7 @@ public class ListaController implements Observador{
     }
 
     public boolean editarJuego(String name, Object tier, String rank, String imageRoute, LocalDate fecha,
-                               boolean platinado, String horas, Juego juegoOg) {
+                               boolean platinado, boolean rejugado, String horas, Juego juegoOg) {
         try{
             Tier tierReal = tier instanceof Tier t ? t : null;   // Sistema avisa si no es valido
             int rango = Integer.parseInt(rank);
@@ -151,7 +151,7 @@ public class ListaController implements Observador{
                 vistaRegJuego.mostrarError(errorImagen);
                 return false;
             }
-            sistema.editarJuego(name, tierReal, rango, imageRoute, fechaFin, platinado, horasJugadas, juegoOg);
+            sistema.editarJuego(name, tierReal, rango, imageRoute, fechaFin, platinado, rejugado, horasJugadas, juegoOg);
             return true;
         }catch(IOException e){
             // Los cambios quedaron aplicados; el error es del guardado o de borrar la portada vieja

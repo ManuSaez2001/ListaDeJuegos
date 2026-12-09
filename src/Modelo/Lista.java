@@ -290,7 +290,7 @@ public class Lista extends Observable {
      * si el usuario escribe rank N, pasar N - 1.
      */
     public void editarJuego(Juego juego, String nombre, Tier tier, int indice, String imagen, Date fecha,
-                            boolean platinado, Double horas) {
+                            boolean platinado, boolean rejugado, Double horas) {
         ArrayList<Juego> destino = getLista(tier);
         listaDe(juego).remove(juego);   // se saca del tier ANTERIOR
         juego.setName(nombre);
@@ -298,6 +298,7 @@ public class Lista extends Observable {
         juego.setImage(imagen);
         juego.setEndDate(fecha);
         juego.setPlatinado(platinado);
+        juego.setRejugado(rejugado);
         juego.setHoras(horas);
         insertar(destino, juego, indice);
         avisar(Eventos.nuevoJuego);

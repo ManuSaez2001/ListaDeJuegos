@@ -30,6 +30,7 @@ import java.util.logging.Logger;
 import javax.imageio.ImageIO;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.Icon;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -59,6 +60,7 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
     protected final SelectorFecha selFecha = new SelectorFecha();
     protected final JTextField txtHoras = campoTexto("Opcional, p. ej. 42,5", Glifo.RELOJ);
     protected final JCheckBox chkPlatinado = new JCheckBox("Completado al 100%");
+    protected final JCheckBox chkRejugado = new JCheckBox("Lo jugué más de una vez");
 
     private final PortadaPanel portada = new PortadaPanel();
     private final JLabel lblArchivo = new JLabel();
@@ -87,7 +89,7 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
 
     /** Llama al controlador; devuelve true si se guardo (entonces se cierra el dialogo). */
     protected abstract boolean guardar(String nombre, Object tier, String rank, String imagen,
-                                       LocalDate fecha, boolean platinado, String horas);
+                                       LocalDate fecha, boolean platinado, boolean rejugado, String horas);
 
     @Override
     public void mostrarError(String error) {
@@ -130,8 +132,8 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
         SoltarArchivos.instalar(getRootPane(), "Suelta la imagen para usarla como portada",
                 this::alSoltarArchivos, this::alPegarImagen);
 
-        setSize(1000, conRanking ? 760 : 710);
-        setMinimumSize(new Dimension(900, conRanking ? 720 : 680));
+        setSize(1000, conRanking ? 820 : 770);
+        setMinimumSize(new Dimension(900, conRanking ? 780 : 740));
         setLocationRelativeTo(getParent());
         actualizarPortada();
     }
@@ -204,20 +206,10 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
         txtHoras.setToolTipText("Horas que te tomó completarlo (opcional): solo números y una coma");
         FiltroHoras.instalar(txtHoras);
         agregarFila(campos, fila++, "Horas jugadas:", txtHoras);
-        chkPlatinado.setFont(fuente(Font.PLAIN, 18));
-        chkPlatinado.setForeground(TEXTO);
-        chkPlatinado.setOpaque(false);
-        chkPlatinado.setFocusPainted(false);
-        chkPlatinado.setIconTextGap(10);
-        chkPlatinado.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        JLabel trofeo = new JLabel(InsigniaPlatino.icono(26));
-        trofeo.setToolTipText("Platinado / 100%");
-        JPanel filaPlatinado = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        filaPlatinado.setOpaque(false);
-        filaPlatinado.add(chkPlatinado);
-        filaPlatinado.add(Box.createHorizontalStrut(10));
-        filaPlatinado.add(trofeo);
-        agregarFila(campos, fila++, "Platinado:", filaPlatinado);
+        agregarFila(campos, fila++, "Platinado:",
+                filaCheck(chkPlatinado, InsigniaPlatino.icono(26), "Platinado / 100%"));
+        agregarFila(campos, fila++, "Rejugado:",
+                filaCheck(chkRejugado, InsigniaRejugado.icono(26), "Rejugado: lo jugaste más de una vez"));
         // Relleno: empuja las filas hacia arriba
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = fila;
@@ -256,6 +248,24 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
         return tarjeta;
     }
 
+    /** Check (plain 18, cursor mano) con el icono que lo representa en la tier list a su derecha. */
+    private static JPanel filaCheck(JCheckBox check, Icon icono, String tooltipIcono) {
+        check.setFont(fuente(Font.PLAIN, 18));
+        check.setForeground(TEXTO);
+        check.setOpaque(false);
+        check.setFocusPainted(false);
+        check.setIconTextGap(10);
+        check.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        JLabel lblIcono = new JLabel(icono);
+        lblIcono.setToolTipText(tooltipIcono);
+        JPanel fila = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        fila.setOpaque(false);
+        fila.add(check);
+        fila.add(Box.createHorizontalStrut(10));
+        fila.add(lblIcono);
+        return fila;
+    }
+
     private static void agregarFila(JPanel panel, int fila, String titulo, JComponent campo) {
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = fila;
@@ -290,7 +300,7 @@ abstract class VistaFormularioJuego extends JDialog implements IVistaRegistrarJu
             return;
         }
         if (guardar(txtNombre.getText(), slcTier.getSelectedItem(), txtRank.getText(), rutaImagen,
-                selFecha.getFecha(), chkPlatinado.isSelected(), txtHoras.getText())) {
+                selFecha.getFecha(), chkPlatinado.isSelected(), chkRejugado.isSelected(), txtHoras.getText())) {
             dispose();
         }
     }

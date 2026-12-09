@@ -91,7 +91,7 @@ class PanelTierList extends JPanel {
     static final int ANCHO_ETIQUETA = 150;
     private static final Color FONDO_FILA = new Color(26, 26, 23);
     private static final int SEPARACION_ETIQUETA = 6;
-    /** Lado del trofeo de platino en la esquina de la portada (en pantalla y en la imagen exportada). */
+    /** Lado del trofeo de platino y del icono de rejugado en las esquinas de la portada (en pantalla y en la imagen exportada). */
     private static final int LADO_INSIGNIA = 26;
     /** Tiempo con el mouse quieto sobre una portada hasta que aparece su nombre. */
     private static final int RETRASO_TOOLTIP_MS = 600;
@@ -500,6 +500,9 @@ class PanelTierList extends JPanel {
     /** Portada tal como sale en la imagen exportada (y al arrastrarla): con sus marcas. */
     private BufferedImage imagenConMarcas(PortadaArrastrable p) {
         BufferedImage img = p.juego.isPlatinado() ? InsigniaPlatino.conInsignia(p.imagen, LADO_INSIGNIA) : p.imagen;
+        if (p.juego.isRejugado()) {
+            img = InsigniaRejugado.conInsignia(img, LADO_INSIGNIA);
+        }
         return controller.esNuevo(p.juego) ? InsigniaNuevo.conMarca(img) : img;
     }
 
@@ -656,6 +659,9 @@ class PanelTierList extends JPanel {
             }
             if (juego.isPlatinado()) {
                 InsigniaPlatino.dibujarEnEsquina((Graphics2D) g, getWidth(), LADO_INSIGNIA);
+            }
+            if (juego.isRejugado()) {
+                InsigniaRejugado.dibujarEnEsquina((Graphics2D) g, LADO_INSIGNIA);
             }
         }
 

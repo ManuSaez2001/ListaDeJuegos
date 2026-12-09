@@ -24,18 +24,22 @@ public class Juego {
     private Date endDate;
     /** Platinado / 100%. Las listas guardadas antes no lo tienen y Gson lo deja en false. */
     private boolean platinado;
+    /** Rejugado (se jugo mas de una vez). Las listas guardadas antes no lo tienen y Gson lo deja en false. */
+    private boolean rejugado;
     /**
      * Horas que tomo completarlo; null = sin registrar. Las listas guardadas antes no lo tienen
      * y Gson lo deja en null (y no lo escribe), asi que todos los formatos se leen igual.
      */
     private Double horas;
 
-    public Juego(String name, String tierId, String imageRoute, Date endDate, boolean platinado, Double horas) {
+    public Juego(String name, String tierId, String imageRoute, Date endDate, boolean platinado, boolean rejugado,
+                 Double horas) {
         this.name = name;
         this.tier = tierId;
         this.imageRoute = imageRoute;
         this.endDate = endDate;
         this.platinado = platinado;
+        this.rejugado = rejugado;
         this.horas = horas;
     }
 
@@ -65,6 +69,10 @@ public class Juego {
         return platinado;
     }
 
+    public boolean isRejugado() {
+        return rejugado;
+    }
+
     /** Horas que tomo completarlo, o null si no se registraron (o el valor guardado no es valido). */
     public Double getHoras() {
         return Horas.esValida(horas) ? horas : null;
@@ -88,6 +96,10 @@ public class Juego {
 
     void setPlatinado(boolean platinado) {
         this.platinado = platinado;
+    }
+
+    void setRejugado(boolean rejugado) {
+        this.rejugado = rejugado;
     }
 
     void setHoras(Double horas) {

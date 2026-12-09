@@ -19,8 +19,8 @@ public class VistaEditarJuego extends VistaFormularioJuego {
 
     @Override
     protected boolean guardar(String nombre, Object tier, String rank, String imagen,
-                              LocalDate fecha, boolean platinado, String horas) {
-        return controller.editarJuego(nombre, tier, rank, imagen, fecha, platinado, horas, juego);
+                              LocalDate fecha, boolean platinado, boolean rejugado, String horas) {
+        return controller.editarJuego(nombre, tier, rank, imagen, fecha, platinado, rejugado, horas, juego);
     }
 
     private void cargarDatosJuego() {
@@ -29,6 +29,7 @@ public class VistaEditarJuego extends VistaFormularioJuego {
         txtRank.setText(String.valueOf(controller.getGameRank(juego)));
         selFecha.setFecha(ListaController.aLocalDate(juego.getEndDate()));
         chkPlatinado.setSelected(juego.isPlatinado());
+        chkRejugado.setSelected(juego.isRejugado());
         txtHoras.setText(ListaController.horasATexto(juego.getHoras()));
         // Si la portada guardada ya no existe, el juego se edita como "sin imagen"
         String ruta = juego.getRutaImagenAbsoluta();
