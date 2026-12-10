@@ -232,6 +232,17 @@ class GlyphIcon implements Icon {
                 g2.draw(punta);
                 break;
             }
+            case ACTUALIZAR: {
+                // Circulo con una flecha hacia abajo dentro: descargar la version nueva
+                g2.draw(new Ellipse2D.Float(s * 0.1f, s * 0.1f, s * 0.8f, s * 0.8f));
+                g2.draw(new Line2D.Float(s * 0.5f, s * 0.28f, s * 0.5f, s * 0.68f));
+                Path2D punta = new Path2D.Float();
+                punta.moveTo(s * 0.33f, s * 0.52f);
+                punta.lineTo(s * 0.5f, s * 0.69f);
+                punta.lineTo(s * 0.67f, s * 0.52f);
+                g2.draw(punta);
+                break;
+            }
             default:
                 break;
         }

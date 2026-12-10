@@ -4,28 +4,49 @@
 
 Para usarla: descomprime la carpeta donde quieras y abre ListaDeJuegos.exe
 (no hace falta instalar Java). Tus listas e imágenes se guardan en esa
-misma carpeta; para actualizar, reemplaza ListaDeJuegos.exe, app\ y runtime\
-y conserva el resto.
+misma carpeta. Para actualizar usa el botón "Buscar actualizaciones" (arriba
+a la derecha); en versiones sin ese botón, reemplaza ListaDeJuegos.exe, app\
+y runtime\ y conserva el resto.
 
 ----------------------------------------
- Próxima versión
+ 3.0.0
 ----------------------------------------
+- Actualizaciones: botón "Buscar actualizaciones" en la barra superior y
+  aviso al abrir la app cuando hay una versión nueva. La descarga se muestra
+  con una barra de progreso y se comprueba que llegó entera; la app se
+  reinicia sola y pasa todas las listas al formato nuevo. Las listas e
+  imágenes no se tocan y, si algo falla, queda la versión anterior (detalles
+  en actualizacion.log).
+- Tiers personalizables por lista: añadir (encima o debajo de otro),
+  renombrar, cambiar el color de la etiqueta, mover y eliminar (sus juegos
+  pasan al tier que elijas). Clic en la etiqueta del tier para editarlo.
+  Entre 1 y 12 tiers, nombres de hasta 30 caracteres sin repetir.
+- Color de la etiqueta: paleta o color personalizado con un selector propio
+  (también se puede escribir el código #RRGGBB) y vista previa del tier. El
+  texto de la etiqueta se pone en negro o blanco según el color y la letra
+  se ajusta a los nombres largos.
+- Marcar juegos como nuevos: clic derecho en una portada de la tier list.
+  Se ven con un recuadro rojo y la etiqueta "NUEVO", también en la imagen
+  exportada, cuya cabecera indica cuántos hay. Las marcas no se guardan:
+  desaparecen al cerrar la app o cambiar de lista.
+- Horas jugadas (opcional) en cada juego: solo admite números y una coma
+  decimal, p. ej. 42,5. Se ven en la ficha del juego.
+- Platinado / 100%: check en el formulario, trofeo en la portada de la
+  tier list (también en la imagen exportada) y fila en la ficha del juego.
+- Rejugado: check "Lo jugué más de una vez" en el formulario, icono de dos
+  flechas en la portada de la tier list (también en la imagen exportada) y
+  fila en la ficha del juego.
 - Fecha de finalización opcional, con calendario para elegirla. Al escribirla
   solo se admiten números y las barras se ponen solas.
 - Los nombres de juego admiten cualquier carácter (: ? / ...); antes algunos
-  impedían guardar la portada.
-- Platinado / 100%: check en el formulario, trofeo en la portada de la
-  tier list (también en la imagen exportada) y fila en la ficha del juego.
-- No se pueden repetir nombres de juego dentro de una lista.
-- Tiers personalizables por lista: añadir, renombrar, cambiar el color de la
-  etiqueta (paleta o color personalizado), mover y eliminar (sus juegos pasan
-  al tier que elijas). Clic en la etiqueta del tier para editarlo. Entre 1 y
-  12 tiers, nombres de hasta 30 caracteres sin repetir.
+  impedían guardar la portada. No se pueden repetir nombres dentro de una
+  lista.
+- Ficha del juego más compacta: la portada mantiene su tamaño y los datos y
+  botones caben enteros aunque la ventana esté al mínimo.
+- Menús desplegables con iconos y el mismo estilo en toda la app.
 - Las listas existentes se pasan solas al nuevo formato la primera vez que se
   abren; el archivo original queda como <nombre>_listfile.v1.json. Una lista
   ya convertida no se puede abrir con versiones anteriores.
-- El texto de la etiqueta del tier se pone en negro o blanco según su color y
-  la letra se ajusta a los nombres largos.
 
 ----------------------------------------
  2.1.0

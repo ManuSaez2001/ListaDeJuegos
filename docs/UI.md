@@ -62,6 +62,14 @@ Los valores viven en `Vistas/Tema.java` y los componentes en `Vistas/` (no redef
 - Datos compactos, de a pares (`GridBagLayout` de 4 columnas): Nombre (bold 22, fila entera, se corta con "…" y el completo va en el tooltip); Finalizado | Horas; Platinado | Rejugado; Tier (píldora) y Ranking (bold 28 `ACENTO`) en la misma fila. Etiquetas bold 15 `TEXTO_SECUNDARIO`, valores plain 18 `TEXTO`.
 - Los datos van pegados a la portada y debajo, al fondo de la tarjeta, separador y los tres botones en una fila: Registrar (principal) / Editar (secundario) / Eliminar (peligro), letra 17, con tooltip. Tiene que caber todo sin cortes con la ventana al mínimo (900 × 600).
 
+## Actualizaciones (`DialogoActualizacion`)
+- Botón solo icono al final de la barra superior, con el estilo de "Eliminar lista": glifo `ACTUALIZAR` (círculo con flecha hacia abajo) y tooltip "Buscar actualizaciones". Si hay una versión nueva lleva un punto `ACENTO` de 7 px arriba a la derecha y el tooltip dice "Versión X disponible".
+- El diálogo es una tarjeta como la de `DialogoNombreLista` (título bold 26 con el glifo en `ACENTO`, separadores, botones abajo) que cambia de estado sin abrir otras ventanas:
+  - Buscando: `Spinner` de 56 px y "Buscando actualizaciones…" plain 18 `TEXTO_SECUNDARIO`, con Cancelar.
+  - Al día / versión disponible / error: párrafo plain 17 `TEXTO_SECUNDARIO` de 470 px (el error en `ROJO.brighter()`). Con versión nueva, las notas del release van bajo "Novedades" en un área de texto `FONDO` con borde `BORDE` y scroll (180 px de alto); botones Actualizar (principal) y Ahora no (secundario, por defecto).
+  - Progreso: texto de la fase y `JProgressBar` de 10 px (`ACENTO` sobre `BORDE`), indeterminada si no se sabe el total. Cancelar se desactiva al lanzar el instalador.
+- Aviso automático al abrir: solo después de la primera ejecución (crear, migrar o importar la primera lista) y nunca encima de otro diálogo: si la ventana principal no está activa, espera a que vuelva a estarlo. Sin conexión no avisa de nada.
+
 ## Diálogos de nombre de lista (`DialogoNombreLista`)
 - Nueva lista, primera lista (FTUE), migrar `lista.json` e importar usan el mismo diálogo: `TarjetaPanel` con título bold 26 e icono `ACENTO`, separador, explicación plain 17 `TEXTO_SECUNDARIO`, etiqueta "Nombre de la lista" y campo con placeholder.
 - Los errores de validación se muestran debajo del campo (plain 16, `ROJO.brighter()`) y el diálogo sigue abierto; nada de ventanas de error encadenadas.

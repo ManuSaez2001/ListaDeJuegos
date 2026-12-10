@@ -4,6 +4,7 @@
  */
 package listadejuegos;
 
+import Controladores.ActualizacionController;
 import Vistas.Tema;
 import Vistas.VistaMenuInicio;
 
@@ -29,6 +30,8 @@ public class ListaDeJuegos {
      */
 
     public static void main(String[] args) {
+        // El instalador de actualizaciones vuelve a abrir la app con la version anterior como argumento
+        ActualizacionController.registrarArgumentos(args);
         FlatDarkLaf.setup();
         // Menus emergentes y combos con el estilo de docs/UI.md
         Tema.instalarEstilosGlobales();

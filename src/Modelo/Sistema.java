@@ -245,7 +245,7 @@ public class Sistema {
         ListaManager.fromDTOToLista(dto, lista);
         nombreLista = nombre;
         rutaActual = ruta;
-        if(migrarRutasImagenes() || formatoViejo){
+        if(migrarRutasImagenes(lista) || formatoViejo){
             guardarDatos();
         }
         repositorio.setUltimaLista(nombre);
@@ -276,8 +276,54 @@ public class Sistema {
         return mensaje;
     }
 
+    /**
+     * Pasa al formato actual todas las listas que no esten ya en el (la abierta ya se migro al
+     * abrirla), igual que al abrirlas: el original queda como <nombre>_listfile.v1.json. Se usa
+     * despues de actualizar la app. Una lista que no se puede leer o guardar queda intacta y se
+     * informa en el resumen; las demas se migran igual.
+     */
+    public ResumenMigracion migrarTodasLasListas() throws IOException {
+        List<String> migradas = new ArrayList<>();
+        List<String> errores = new ArrayList<>();
+        for(String nombre : repositorio.listar()){
+            if(nombre.equals(nombreLista)){
+                continue;
+            }
+            Path ruta = repositorio.rutaDe(nombre);
+            try {
+                if(migrarArchivo(nombre, ruta)){
+                    migradas.add(nombre);
+                }
+            } catch (IOException e) {
+                errores.add("No se pudo migrar la lista \"" + nombre + "\": " + e.getMessage());
+            } catch (RuntimeException e) {   // Gson lanza JsonParseException (runtime) si el archivo esta danado
+                errores.add(mensajeListaDanada(nombre, ruta));
+            }
+        }
+        return new ResumenMigracion(migradas, errores);
+    }
+
+    /** Migra el archivo de una lista que no esta abierta. Devuelve si hubo que cambiarlo. */
+    private static boolean migrarArchivo(String nombre, Path ruta) throws IOException {
+        ListaDTO dto = Generador.cargarLista(ruta.toString());
+        if(dto == null){
+            throw new IOException(mensajeListaDanada(nombre, ruta));
+        }
+        boolean formatoViejo = ListaManager.esFormatoViejo(dto);
+        Lista temporal = new Lista();
+        ListaManager.fromDTOToLista(dto, temporal);
+        if(!migrarRutasImagenes(temporal) && !formatoViejo){
+            return false;
+        }
+        if(formatoViejo){
+            copiarFormatoViejo(ruta);
+        }
+        Generador.actualizarListaEnJson(ListaManager.fromListaToDTO(temporal), ruta.toString());
+        return true;
+    }
+
     /** Pasa las rutas absolutas del formato anterior a "imgs/<archivo>". Devuelve si cambio alguna. */
-    private boolean migrarRutasImagenes() {
+    private static boolean migrarRutasImagenes(Lista lista) {
         boolean cambio = false;
         for(Juego juego : lista.getJuegos()){
             String normalizada = RutasImagenes.normalizar(juego.getImage());
