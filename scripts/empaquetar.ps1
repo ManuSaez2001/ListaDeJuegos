@@ -13,15 +13,29 @@
     Si dist\ListaDeJuegos ya existe solo se reemplazan los archivos del programa (el .exe, app\ y
     runtime\): los datos del usuario que haya dentro se conservan.
 
+    La version queda en el manifiesto del jar (Implementation-Version): es la que la app compara
+    con el ultimo release de GitHub al buscar actualizaciones.
+
 .PARAMETER Version
     Version de la aplicacion (solo numeros, p. ej. 1.0.0).
 
+.PARAMETER Publicar
+    Ademas crea el release v<Version> en GitHub con el zip, para que las apps instaladas lo
+    encuentren con "Buscar actualizaciones". Necesita gh (GitHub CLI) con sesion iniciada y que la
+    primera seccion de CHANGELOG.txt se llame como la version: su texto son las notas del release.
+    Solo publica desde un commit sin cambios pendientes que ya este en origin/master, y la etiqueta
+    v<Version> apunta a ese commit: el codigo del release es exactamente el que se compilo.
+
 .EXAMPLE
     .\scripts\empaquetar.ps1 -Version 1.0.0
+
+.EXAMPLE
+    .\scripts\empaquetar.ps1 -Version 1.1.0 -Publicar
 #>
 param(
     [ValidatePattern('^\d+(\.\d+){0,2}$')]
-    [string]$Version = "1.0.0"
+    [string]$Version = "1.0.0",
+    [switch]$Publicar
 )
 
 $ErrorActionPreference = "Stop"
@@ -55,6 +69,31 @@ function Buscar-HerramientaJdk([string]$herramienta) {
         if (Test-Path $c) { return $c }
     }
     throw "No se encontro $herramienta. Instala un JDK 21 (no solo el JRE) o define JAVA_HOME."
+}
+
+# Texto de la primera seccion de CHANGELOG.txt (entre sus lineas de guiones), que tiene que ser la de $version
+function Leer-NotasVersion([string]$changelog, [string]$version) {
+    $lineas = @(Get-Content -LiteralPath $changelog -Encoding UTF8)
+    $inicio = -1
+    $fin = $lineas.Count
+    for ($i = 0; $i -lt $lineas.Count - 2; $i++) {
+        if ($lineas[$i] -match '^-{10,}$' -and $lineas[$i + 2] -match '^-{10,}$') {
+            if ($inicio -ge 0) {
+                $fin = $i
+                break
+            }
+            $titulo = $lineas[$i + 1].Trim()
+            if ($titulo -ne $version) {
+                throw "La primera seccion de CHANGELOG.txt se llama '$titulo'. Renombrala a '$version' antes de publicar."
+            }
+            $inicio = $i + 3
+            $i += 2
+        }
+    }
+    if ($inicio -lt 0) { throw "CHANGELOG.txt no tiene secciones" }
+    $notas = ($lineas[$inicio..($fin - 1)] -join "`n").Trim()
+    if (-not $notas) { throw "La seccion '$version' de CHANGELOG.txt esta vacia" }
+    return $notas
 }
 
 function Invocar([string]$exe, [string[]]$argumentos) {
@@ -109,6 +148,26 @@ $jar = Buscar-HerramientaJdk "jar"
 $jdeps = Buscar-HerramientaJdk "jdeps"
 $jpackage = Buscar-HerramientaJdk "jpackage"
 
+# Antes de compilar nada: publicar exige una version explicita, sus notas, gh con sesion iniciada
+# y un commit limpio que ya este en origin/master (lo que se compila es lo que queda etiquetado)
+if ($Publicar) {
+    if (-not $PSBoundParameters.ContainsKey('Version')) { throw "Para publicar indica la version: -Version X.Y.Z" }
+    $notasRelease = Leer-NotasVersion (Join-Path $raiz "CHANGELOG.txt") $Version
+    $gh = Get-Command "gh.exe" -ErrorAction SilentlyContinue
+    $ghExe = if ($gh) { $gh.Source } else { Join-Path $env:ProgramFiles "GitHub CLI\gh.exe" }
+    if (-not (Test-Path $ghExe)) { throw "Para publicar hace falta gh (GitHub CLI): winget install --id GitHub.cli y luego gh auth login" }
+    Invocar $ghExe @('auth', 'status')
+
+    $git = (Get-Command "git.exe" -ErrorAction Stop).Source
+    $pendientes = (& $git -C $raiz status --porcelain | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0) { throw "git status fallo" }
+    if ($pendientes) { throw "Hay cambios sin commitear: el release tiene que salir de un commit. Commitea o descarta:`n$pendientes" }
+    Invocar $git @('-C', $raiz, 'fetch', '--quiet', 'origin', 'master')
+    $commit = (& $git -C $raiz rev-parse HEAD | Out-String).Trim()
+    & $git -C $raiz merge-base --is-ancestor $commit origin/master
+    if ($LASTEXITCODE -ne 0) { throw "El commit actual ($commit) no esta en origin/master. Fusiona el PR, cambia a master y haz git pull antes de publicar." }
+}
+
 Write-Host "1/7 Limpiando build\empaquetado"
 if (Test-Path $build) { Remove-Item -Recurse -Force $build }
 New-Item -ItemType Directory -Force $clases, $entrada | Out-Null
@@ -124,7 +183,10 @@ Invocar $javac @('--release', '21', '-encoding', 'UTF-8', '-nowarn', '-d', $clas
 
 Write-Host "3/7 Creando $Nombre.jar"
 $jarPrincipal = Join-Path $entrada "$Nombre.jar"
-Invocar $jar @('--create', '--file', $jarPrincipal, '--main-class', $ClasePrincipal,
+# La version que lee Modelo.Actualizador (Package.getImplementationVersion)
+$manifiesto = Join-Path $build "manifiesto.txt"
+Set-Content -Encoding ascii $manifiesto @("Implementation-Title: $Nombre", "Implementation-Version: $Version", "")
+Invocar $jar @('--create', '--file', $jarPrincipal, '--main-class', $ClasePrincipal, '--manifest', $manifiesto,
     '-C', $clases, '.', '-C', (Join-Path $raiz "resources"), '.')
 $librerias | Copy-Item -Destination $entrada
 
@@ -135,7 +197,8 @@ if ($LASTEXITCODE -ne 0 -or -not $modulos) { throw "jdeps no pudo calcular los m
 # Modulos que jdeps no detecta porque se usan por reflexion:
 #  jdk.unsupported: Gson crea Juego (sin constructor vacio) con sun.misc.Unsafe; sin el no se lee ninguna lista
 #  jdk.localedata: formatos en espanol; jdk.charsets: windows-1252 al importar listas antiguas
-$modulos = "$modulos,jdk.unsupported,jdk.localedata,jdk.charsets"
+#  jdk.crypto.ec: cifrados de curva eliptica para HTTPS; sin el, el actualizador no conecta con GitHub
+$modulos = "$modulos,jdk.unsupported,jdk.localedata,jdk.charsets,jdk.crypto.ec"
 Write-Host "    $modulos"
 
 Write-Host "5/7 Generando icono y ejecutable (jpackage)"
@@ -178,3 +241,12 @@ $tamanoPrograma = (Get-ChildItem -Recurse $nuevo -File | Measure-Object Length -
 $tamanoZip = (Get-Item $zip).Length / 1MB
 Write-Host ("Listo: {0}\{1}.exe (programa {2:N0} MB)" -f $destino, $Nombre, $tamanoPrograma)
 Write-Host ("Para compartir: {0} ({1:N0} MB)" -f $zip, $tamanoZip)
+
+if ($Publicar) {
+    Write-Host "Publicando el release v$Version en GitHub"
+    $archivoNotas = Join-Path $build "notas.md"
+    [System.IO.File]::WriteAllText($archivoNotas, $notasRelease, (New-Object System.Text.UTF8Encoding $false))
+    Invocar $ghExe @('release', 'create', "v$Version", $zip, '--target', $commit,
+        '--title', "$Nombre $Version", '--notes-file', $archivoNotas)
+    Write-Host "Publicado: las apps instaladas con una version anterior ya pueden actualizarse"
+}

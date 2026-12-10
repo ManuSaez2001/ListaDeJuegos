@@ -1,6 +1,8 @@
 package Vistas;
 
+import Controladores.ActualizacionController;
 import Controladores.ListaController;
+import Controladores.VistaAvisoActualizacion;
 import Controladores.VistaLista;
 import Modelo.Juego;
 import Modelo.Tier;
@@ -55,10 +57,11 @@ import javax.swing.event.DocumentListener;
  * Vista principal (Biblioteca), construida en codigo (sin .form).
  * Usar con FlatLaf: FlatDarkLaf.setup() antes de crear la ventana.
  */
-public class VistaMenuInicio extends JFrame implements VistaLista {
+public class VistaMenuInicio extends JFrame implements VistaLista, VistaAvisoActualizacion {
 
     // ---------- Estado ----------
     private ListaController controller;
+    private ActualizacionController actualizaciones;
     private final DefaultListModel<Juego> dm = new DefaultListModel<>();
     private final ArrayList<Juego> todos = new ArrayList<>();
     private final Map<String, BufferedImage> imagenes = new HashMap<>();
@@ -80,6 +83,7 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
     private BotonRedondo btnEliminarJuego;
     private BotonRedondo btnListas;
     private BotonRedondo btnEliminarLista;
+    private BotonRedondo btnActualizar;
     private BotonPestana pestanaBiblioteca;
     private BotonPestana pestanaTierList;
     private PanelTierList panelTierList;
@@ -99,6 +103,7 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         // Arrastrar un .json a la ventana ofrece importarlo como lista
         SoltarArchivos.instalar(getRootPane(), "Suelta el archivo para importar la lista", this::alSoltarArchivos);
         controller = new ListaController(this);
+        actualizaciones = new ActualizacionController(this);
         actualizarTituloYBoton();
     }
 
@@ -118,6 +123,8 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
             @Override
             public void windowOpened(WindowEvent e) {
                 asegurarListaAbierta();
+                // Despues de la primera ejecucion: el aviso de actualizacion nunca tapa ese dialogo
+                actualizaciones.alArrancar();
             }
         });
 
@@ -192,6 +199,14 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         importar.setPreferredSize(new Dimension(180, 38));
         importar.addActionListener(e -> importarLista());
 
+        // Igual de discreto que "Eliminar lista"; con un punto ACENTO si hay una version nueva
+        btnActualizar = new BotonRedondo("", Glifo.ACTUALIZAR, PANEL_SECUNDARIO, HOVER_SECUNDARIO, BORDE);
+        btnActualizar.setIcon(new IconoConAviso(new GlyphIcon(Glifo.ACTUALIZAR, 16, null), false));
+        btnActualizar.setForeground(TEXTO_SECUNDARIO);
+        btnActualizar.setPreferredSize(new Dimension(38, 38));
+        btnActualizar.setToolTipText("Buscar actualizaciones");
+        btnActualizar.addActionListener(e -> abrirActualizaciones());
+
         JPanel derecha = new JPanel(new GridBagLayout());   // centra los botones verticalmente
         derecha.setOpaque(false);
         GridBagConstraints c = new GridBagConstraints();
@@ -199,8 +214,9 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         derecha.add(btnListas, c);
         c.insets = new Insets(0, 0, 0, 6);
         derecha.add(importar, c);
-        c.insets = new Insets(0, 0, 0, 0);
         derecha.add(btnEliminarLista, c);
+        c.insets = new Insets(0, 0, 0, 0);
+        derecha.add(btnActualizar, c);
         barra.add(derecha, BorderLayout.EAST);
         return barra;
     }
@@ -686,6 +702,94 @@ public class VistaMenuInicio extends JFrame implements VistaLista {
         }
         dispose();
         System.exit(0);
+    }
+
+    // =====================================================================
+    //  Actualizaciones / VistaAvisoActualizacion
+    // =====================================================================
+    /** El aviso automatico espera a que el usuario vuelva a la ventana (ver avisarActualizacionDisponible). */
+    private boolean avisoPendiente;
+
+    private void abrirActualizaciones() {
+        avisoPendiente = false;
+        if (actualizaciones.hayVersionNueva()) {
+            DialogoActualizacion.mostrarDisponible(this, actualizaciones);
+        } else {
+            DialogoActualizacion.buscar(this, actualizaciones);
+        }
+    }
+
+    @Override
+    public void avisarActualizacionDisponible(String versionNueva) {
+        btnActualizar.setIcon(new IconoConAviso(new GlyphIcon(Glifo.ACTUALIZAR, 16, null), true));
+        btnActualizar.setToolTipText("Versión " + versionNueva + " disponible");
+        btnActualizar.repaint();
+        if (isActive()) {
+            DialogoActualizacion.mostrarDisponible(this, actualizaciones);
+            return;
+        }
+        // Hay otro dialogo abierto o la app esta en segundo plano: se pregunta al volver a la ventana
+        avisoPendiente = true;
+        addWindowFocusListener(new WindowAdapter() {
+            @Override
+            public void windowGainedFocus(WindowEvent e) {
+                removeWindowFocusListener(this);
+                SwingUtilities.invokeLater(() -> {
+                    if (avisoPendiente) {
+                        avisoPendiente = false;
+                        DialogoActualizacion.mostrarDisponible(VistaMenuInicio.this, actualizaciones);
+                    }
+                });
+            }
+        });
+    }
+
+    @Override
+    public void avisarActualizado(String versionNueva, String detalle, boolean conErrores) {
+        JOptionPane.showMessageDialog(this,
+                "La aplicación se actualizó a la versión " + versionNueva + "." + (detalle.isBlank() ? "" : "\n" + detalle),
+                "Actualización completada",
+                conErrores ? JOptionPane.WARNING_MESSAGE : JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    /** Icono del boton de actualizaciones: el glifo y, si hay una version nueva, un punto ACENTO arriba a la derecha. */
+    private static final class IconoConAviso implements Icon {
+        private static final int PUNTO = 7;
+        private final Icon base;
+        private final boolean aviso;
+
+        IconoConAviso(Icon base, boolean aviso) {
+            this.base = base;
+            this.aviso = aviso;
+        }
+
+        @Override
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            base.paintIcon(c, g, x, y);
+            if (!aviso) {
+                return;
+            }
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            float px = x + getIconWidth() - PUNTO + 2;
+            float py = y - 2;
+            // Aro del color del boton para separar el punto del glifo
+            g2.setColor(PANEL_SECUNDARIO);
+            g2.fill(new Ellipse2D.Float(px - 2, py - 2, PUNTO + 4, PUNTO + 4));
+            g2.setColor(ACENTO);
+            g2.fill(new Ellipse2D.Float(px, py, PUNTO, PUNTO));
+            g2.dispose();
+        }
+
+        @Override
+        public int getIconWidth() {
+            return base.getIconWidth();
+        }
+
+        @Override
+        public int getIconHeight() {
+            return base.getIconHeight();
+        }
     }
 
     // =====================================================================
